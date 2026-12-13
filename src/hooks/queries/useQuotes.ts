@@ -51,6 +51,22 @@ export function useSaveQuote() {
   })
 }
 
+// Cria uma cópia do orçamento (rascunho, no mesmo projeto) e devolve a cópia
+export function useDuplicateQuote() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: number) => apiFetch<QuoteResponse>(`/api/quotes/${id}/duplicate`, { method: "POST" }),
+    onSuccess: (copy) => {
+      // A cópia já fica no cache: ao abrir, a edição aparece sem "carregando"
+      queryClient.setQueryData(quoteKeys.detail(copy.id), copy)
+      queryClient.invalidateQueries({ queryKey: quoteKeys.all })
+      queryClient.invalidateQueries({ queryKey: ["projects"] })
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+    },
+  })
+}
+
 export function useDeleteQuote() {
   const queryClient = useQueryClient()
 

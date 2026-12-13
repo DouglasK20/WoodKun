@@ -3,7 +3,9 @@ import { asc, count, desc, eq, getTableColumns, inArray, sql, type SQL } from "d
 import { db } from "@/db"
 import { customers, materials, products, projects, quoteItems, quotes, quoteStatusHistory } from "@/db/schema"
 import type { QuoteInput } from "@/schemas/quote"
+import { addDays, format } from "date-fns"
 import { calculateItemsTotal, calculateQuoteTotal, roundMoney } from "@/utils/pricing"
+import { getCompany } from "./companyService"
 
 // Quem está fazendo a alteração (vai para o histórico de status)
 export type Actor = { id: string; name: string }
@@ -203,6 +205,59 @@ export async function updateQuote(id: number, input: QuoteInput, actor: Actor) {
   })
 
   return { quote: (await getQuote(id))! }
+}
+
+// "Quarto" → "Quarto (cópia)"; se já existir no projeto, "Quarto (cópia 2)", "(cópia 3)"…
+// Duplicar uma cópia não empilha sufixos: "Quarto (cópia)" também vira "Quarto (cópia 2)"
+const COPY_SUFFIX = / \(cópia(?: \d+)?\)$/
+
+function copyTitle(title: string, takenTitles: Set<string>) {
+  const base = title.replace(COPY_SUFFIX, "")
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? " (cópia)" : ` (cópia ${n})`
+    // O título tem no máximo 255 caracteres: corta a base para o sufixo caber
+    const candidate = base.slice(0, 255 - suffix.length) + suffix
+    if (!takenTitles.has(candidate)) return candidate
+  }
+}
+
+// Cria um orçamento novo no mesmo projeto, com os mesmos itens (e preços), desconto, condições e observações.
+// A cópia começa como rascunho, com histórico próprio, e com a validade padrão da empresa contada a partir de hoje
+// (sem validade padrão, mantém a do original)
+export async function duplicateQuote(id: number, actor: Actor) {
+  const original = await getQuote(id)
+  if (!original) return { notFound: true as const }
+
+  const [siblings, company] = await Promise.all([
+    db.select({ title: quotes.title }).from(quotes).where(eq(quotes.projectId, original.projectId)),
+    getCompany(),
+  ])
+  const validUntil = company?.defaultValidityDays
+    ? format(addDays(new Date(), company.defaultValidityDays), "yyyy-MM-dd")
+    : original.validUntil
+
+  const input: QuoteInput = {
+    customerId: original.customerId,
+    projectId: original.projectId,
+    newProjectName: "",
+    title: copyTitle(original.title, new Set(siblings.map((sibling) => sibling.title))),
+    status: "draft",
+    discount: original.discount,
+    validUntil: validUntil ?? "",
+    notes: original.notes ?? "",
+    paymentTerms: original.paymentTerms ?? "",
+    deliveryTerms: original.deliveryTerms ?? "",
+    items: original.items,
+  }
+
+  const newId = await db.transaction(async (tx) => {
+    const [{ id: newId }] = await tx.insert(quotes).values(toRow(input, original.projectId)).$returningId()
+    await tx.insert(quoteItems).values(toItemRows(newId, input))
+    await tx.insert(quoteStatusHistory).values(historyRow(newId, "draft", actor))
+    return newId
+  })
+
+  return { quote: (await getQuote(newId))! }
 }
 
 export async function deleteQuote(id: number): Promise<"deleted" | "not_found"> {

@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, FileText, Plus } from "lucide-react"
+import { ArrowRight, Copy, FileText, Plus } from "lucide-react"
 
-import { RowActionLink, RowActions } from "@/components/data_table/_components/RowActions"
+import { RowActionButton, RowActionLink, RowActions } from "@/components/data_table/_components/RowActions"
 import { useCan } from "@/components/providers/UserProvider"
 import { Button } from "@/components/shadcn/button"
 import { Checkbox } from "@/components/shadcn/checkbox"
@@ -13,12 +13,17 @@ import type { ProjectResponse } from "@/hooks/queries/useProjects"
 import { formatCurrency, formatDate } from "@/utils/format"
 import { roundMoney } from "@/utils/pricing"
 import { QuoteStatusBadge } from "../../orcamentos/_components/QuoteStatusBadge"
+import { useDuplicateQuoteAction } from "../../orcamentos/_components/useDuplicateQuoteAction"
 
 // Os orçamentos (um por ambiente) do projeto, cada um com o próprio status e um atalho para abri-lo
 export function ProjectQuotes({ project }: { project: ProjectResponse }) {
   const canEditQuotes = useCan({ quotes: ["write"] })
   // O orçamento novo já abre com cliente e projeto preenchidos
   const newQuoteHref = `/orcamentos/cadastro?projeto=${project.id}`
+  // ?projeto=: "Salvar e voltar" e "Cancelar" do orçamento voltam para este projeto
+  const quoteHref = (quoteId: number) => `/orcamentos/cadastro?id=${quoteId}&projeto=${project.id}`
+  // A cópia aparece nesta lista (cache invalidado); o toast tem "Abrir"
+  const duplicateAction = useDuplicateQuoteAction({ fromProjectId: project.id })
 
   // Orçamentos marcados para entrar no PDF da proposta. Começa com todos, menos os recusados
   const [selectedIds, setSelectedIds] = useState(
@@ -117,7 +122,7 @@ export function ProjectQuotes({ project }: { project: ProjectResponse }) {
                   </TableCell>
                   <TableCell>
                     {canEditQuotes ? (
-                      <Link href={`/orcamentos/cadastro?id=${quote.id}`} className="font-medium hover:text-primary hover:underline">
+                      <Link href={quoteHref(quote.id)} className="font-medium hover:text-primary hover:underline">
                         {quote.title}
                       </Link>
                     ) : (
@@ -138,7 +143,15 @@ export function ProjectQuotes({ project }: { project: ProjectResponse }) {
                     <RowActions>
                       <RowActionLink href={`/api/quotes/${quote.id}/pdf`} title="Abrir PDF" icon={FileText} external />
                       {canEditQuotes && (
-                        <RowActionLink href={`/orcamentos/cadastro?id=${quote.id}`} title="Abrir orçamento" icon={ArrowRight} />
+                        <>
+                          <RowActionButton
+                            title="Duplicar"
+                            icon={Copy}
+                            disabled={duplicateAction.isPending}
+                            onClick={() => duplicateAction.duplicate(quote.id)}
+                          />
+                          <RowActionLink href={quoteHref(quote.id)} title="Abrir orçamento" icon={ArrowRight} />
+                        </>
                       )}
                     </RowActions>
                   </TableCell>

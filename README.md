@@ -23,6 +23,7 @@ O WoodKun ajuda a montar orçamentos de móveis planejados a partir dos materiai
 | Orçamentos: listagem com busca e filtro por status, histórico de mudanças de status | ✅ Pronto |
 | Exportação de orçamentos em PDF e CSV | ✅ Pronto |
 | Proposta do projeto em PDF (ambientes escolhidos, resumo e total geral) | ✅ Pronto |
+| Duplicar orçamento (nova versão no mesmo projeto, com os mesmos itens e preços) | ✅ Pronto |
 | Imagens de materiais e produtos | ✅ Pronto |
 | Configurações da empresa (dados e logo no cabeçalho do PDF, condições padrão do orçamento) | ✅ Pronto |
 | Login, usuários e papéis (Administrador, Compras, Vendas) | ✅ Pronto |

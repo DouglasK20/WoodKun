@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { ColumnDef } from "@tanstack/react-table"
-import { FileText, Pencil, Trash2 } from "lucide-react"
+import { Copy, FileText, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useCan } from "@/components/providers/UserProvider"
@@ -11,9 +11,11 @@ import { RowActionButton, RowActionLink, RowActions } from "@/components/data_ta
 import { useDeleteQuote, type QuoteListResponse } from "@/hooks/queries/useQuotes"
 import { formatCurrency, formatDate } from "@/utils/format"
 import { QuoteStatusBadge } from "./QuoteStatusBadge"
+import { useDuplicateQuoteAction } from "./useDuplicateQuoteAction"
 
 function QuoteActions({ quote }: { quote: QuoteListResponse }) {
   const deleteQuote = useDeleteQuote()
+  const duplicateAction = useDuplicateQuoteAction()
   // Sem permissão de escrita, a linha não mostra editar/excluir (a API também recusaria)
   const canEdit = useCan({ quotes: ["write"] })
 
@@ -32,6 +34,12 @@ function QuoteActions({ quote }: { quote: QuoteListResponse }) {
       {canEdit && (
         <>
           <RowActionLink href={`/orcamentos/cadastro?id=${quote.id}`} title="Editar" icon={Pencil} />
+          <RowActionButton
+            title="Duplicar"
+            icon={Copy}
+            disabled={duplicateAction.isPending}
+            onClick={() => duplicateAction.duplicate(quote.id)}
+          />
           <RowActionButton title="Excluir" icon={Trash2} destructive disabled={deleteQuote.isPending} onClick={handleDelete} />
         </>
       )}

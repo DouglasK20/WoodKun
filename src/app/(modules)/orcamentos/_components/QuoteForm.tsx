@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { Controller, useFieldArray, useForm, useWatch, type FieldErrors } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { addDays, format } from "date-fns"
-import { FileSpreadsheet, FileText, FolderOpen, Plus, Trash2 } from "lucide-react"
+import { Copy, FileSpreadsheet, FileText, FolderOpen, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { DatePicker } from "@/components/form/DatePicker"
@@ -32,6 +32,7 @@ import { ApiError } from "@/utils/apiClient"
 import { formatCurrency } from "@/utils/format"
 import { calculateItemsTotal, calculateQuoteTotal } from "@/utils/pricing"
 import { QuoteHistory } from "./QuoteHistory"
+import { useDuplicateQuoteAction } from "./useDuplicateQuoteAction"
 
 // Atalhos de validade no calendário
 const VALIDITY_PRESETS = [
@@ -163,6 +164,8 @@ function QuoteFormFields({ quote, customers, projects, fromProjectId, materials,
   const [intent, setIntent] = useState<SaveIntent>("stay")
   const [tab, setTab] = useState<QuoteTab>("itens")
   const saveQuote = useSaveQuote()
+  // Duplicar abre a cópia em seguida (mantendo o "voltar" para o projeto, se veio dele)
+  const duplicateAction = useDuplicateQuoteAction({ openCopy: true, fromProjectId })
 
   // Projeto de onde a tela foi aberta (orçamento novo nasce nele)
   const fromProject = projects.find((project) => project.id === fromProjectId)
@@ -616,6 +619,22 @@ function QuoteFormFields({ quote, customers, projects, fromProjectId, materials,
           </section>
         )}
 
+        {/* Cópia para uma nova versão (ex.: outro acabamento); o original não muda */}
+        {quote && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full cursor-pointer"
+            disabled={duplicateAction.isPending}
+            onClick={() => {
+              if (isDirty && !confirm("Há alterações não salvas. A cópia usa a última versão salva. Duplicar mesmo assim?")) return
+              duplicateAction.duplicate(quote.id)
+            }}
+          >
+            <Copy />
+            {duplicateAction.isPending ? "Duplicando…" : "Duplicar orçamento"}
+          </Button>
+        )}
       </aside>
     </form>
   )
