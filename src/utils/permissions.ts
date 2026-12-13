@@ -9,6 +9,8 @@ const statement = {
   materials: ["write"],
   products: ["write"],
   customers: ["write"],
+  // Projetos agrupam orçamentos: quem monta orçamentos também cria projetos
+  projects: ["write"],
   quotes: ["write"],
   company: ["write"],
 } as const
@@ -22,13 +24,14 @@ export const roles = {
     materials: ["write"],
     products: ["write"],
     customers: ["write"],
+    projects: ["write"],
     quotes: ["write"],
     company: ["write"],
   }),
   // Responsável pela tabela de materiais e pelos preços (e pelos produtos, que são calculados a partir deles)
   purchasing: ac.newRole({ materials: ["write"], products: ["write"] }),
   // Atende os clientes e monta os orçamentos
-  sales: ac.newRole({ customers: ["write"], quotes: ["write"] }),
+  sales: ac.newRole({ customers: ["write"], projects: ["write"], quotes: ["write"] }),
 }
 
 export type Role = keyof typeof roles

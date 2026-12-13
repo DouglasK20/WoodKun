@@ -3,7 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Home, FileText, Users, Package, Box, UserCog } from "lucide-react"
+import { Home, FileText, FolderKanban, Users, Package, Box, UserCog } from "lucide-react"
 import { useCan } from "@/components/providers/UserProvider"
 
 import {
@@ -26,6 +26,7 @@ import {
 
 const navItems = [
   { href: "/", label: "Início", icon: Home },
+  { href: "/projetos", label: "Projetos", icon: FolderKanban },
   { href: "/orcamentos", label: "Orçamentos", icon: FileText },
   { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/produtos", label: "Produtos", icon: Package },

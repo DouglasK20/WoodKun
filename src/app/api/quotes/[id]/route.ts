@@ -31,6 +31,7 @@ export const PUT = withAuth(async (request: Request, { params }: RouteContext) =
   const result = await updateQuote(id, data, { id: user.id, name: user.name })
   if (result.notFound) return notFound("Orçamento não encontrado")
   if (result.invalidField === "customerId") return fieldError("customerId", "Cliente não encontrado")
+  if (result.invalidField === "projectId") return fieldError("projectId", "Projeto não encontrado para este cliente")
   if (result.invalidField === "items") return fieldError("items", "Algum material ou produto da lista não existe mais")
 
   return NextResponse.json(result.quote)

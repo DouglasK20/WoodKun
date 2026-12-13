@@ -43,6 +43,8 @@ export function useSaveQuote() {
       // Já deixa o registro salvo no cache: ao virar a tela de edição, ela abre sem "carregando"
       queryClient.setQueryData(quoteKeys.detail(saved.id), saved)
       queryClient.invalidateQueries({ queryKey: quoteKeys.all })
+      // Os totais e o status do projeto vêm dos orçamentos (e salvar pode criar um projeto novo)
+      queryClient.invalidateQueries({ queryKey: ["projects"] })
       // Os indicadores do Início são calculados a partir dos orçamentos
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
     },
@@ -56,6 +58,8 @@ export function useDeleteQuote() {
     mutationFn: (id: number) => apiFetch<void>(`/api/quotes/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: quoteKeys.all })
+      // Os totais e o status do projeto vêm dos orçamentos (e salvar pode criar um projeto novo)
+      queryClient.invalidateQueries({ queryKey: ["projects"] })
       // Os indicadores do Início são calculados a partir dos orçamentos
       queryClient.invalidateQueries({ queryKey: ["dashboard"] })
     },

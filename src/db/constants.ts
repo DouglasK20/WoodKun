@@ -38,3 +38,25 @@ export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   approved: "Aprovado",
   rejected: "Recusado",
 }
+
+// Status do projeto: não é salvo, é calculado a partir dos status dos orçamentos (getProjectStatus)
+export const PROJECT_STATUSES = ["empty", "negotiating", "partial", "closed", "lost"] as const
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
+
+export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
+  empty: "Sem orçamentos",
+  negotiating: "Em negociação",
+  partial: "Fechado parcial",
+  closed: "Fechado",
+  lost: "Perdido",
+}
+
+// Algum aprovado e nenhum em aberto = fechado (mesmo que outros ambientes tenham sido recusados);
+// algum aprovado e outros ainda em aberto = fechado parcial; todos recusados = perdido
+export function getProjectStatus(statuses: QuoteStatus[]): ProjectStatus {
+  if (statuses.length === 0) return "empty"
+  const approved = statuses.some((status) => status === "approved")
+  const open = statuses.some((status) => status === "draft" || status === "sent")
+  if (approved) return open ? "partial" : "closed"
+  return open ? "negotiating" : "lost"
+}

@@ -28,9 +28,13 @@ export const quoteItemSchema = z
   )
 
 // Usado no formulário (client) e na API (server)
+// O cliente é salvo no projeto, não no orçamento. Aqui ele serve para filtrar os projetos e para criar um projeto novo
 export const quoteSchema = z
   .object({
     customerId: z.number({ error: "Selecione o cliente" }).int().positive("Selecione o cliente"),
+    // null = criar um projeto novo (com newProjectName) junto com o orçamento
+    projectId: z.number({ error: "Selecione o projeto" }).int().positive("Selecione o projeto").nullable(),
+    newProjectName: z.string().trim().max(255, "Máximo de 255 caracteres"),
     title: z.string().trim().min(1, "Informe o título").max(255, "Máximo de 255 caracteres"),
     status: z.enum(QUOTE_STATUSES, { error: "Status inválido" }),
     discount: z.number({ error: "Informe o desconto (ou 0)" }).min(0, "O desconto não pode ser negativo"),
@@ -44,6 +48,10 @@ export const quoteSchema = z
   .refine((quote) => quote.discount <= calculateItemsTotal(quote.items), {
     message: "O desconto não pode ser maior que o subtotal",
     path: ["discount"],
+  })
+  .refine((quote) => quote.projectId !== null || quote.newProjectName !== "", {
+    message: "Informe o nome do projeto",
+    path: ["newProjectName"],
   })
 
 export type QuoteInput = z.infer<typeof quoteSchema>

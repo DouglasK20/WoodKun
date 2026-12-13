@@ -8,7 +8,7 @@
 
 ---
 
-O WoodKun ajuda a montar orçamentos de móveis planejados a partir dos materiais usados. Você cadastra os materiais com o preço por unidade, metro ou m², monta produtos (como uma escrivaninha) a partir desses materiais e usa materiais e produtos para montar orçamentos para seus clientes, exportando em PDF ou CSV.
+O WoodKun ajuda a montar orçamentos de móveis planejados a partir dos materiais usados. Você cadastra os materiais com o preço por unidade, metro ou m², monta produtos (como uma escrivaninha) a partir desses materiais e usa materiais e produtos para montar orçamentos para seus clientes, exportando em PDF ou CSV. Os orçamentos ficam agrupados em projetos (ex.: "Casa da Kamile", com um orçamento para o quarto e outro para a sala).
 
 ## Funcionalidades
 
@@ -17,6 +17,7 @@ O WoodKun ajuda a montar orçamentos de móveis planejados a partir dos materiai
 | Materiais: listagem, cadastro, edição e exclusão | ✅ Pronto |
 | Clientes: listagem e cadastro, com busca de endereço pelo CEP e validação de CPF/CNPJ | ✅ Pronto |
 | Produtos: cadastro com lista de materiais e cálculo do valor final | ✅ Pronto |
+| Projetos: agrupam os orçamentos de um cliente (um por ambiente), com endereço da obra, totais orçado/aprovado e status calculado | ✅ Pronto |
 | Orçamentos: itens (materiais ou produtos) com preço congelado, quantidade e valor editáveis, desconto e status | ✅ Pronto |
 | Início: painel (orçado e aprovado no mês, aguardando resposta, taxa de aprovação, gráfico mensal, orçamentos vencendo) | ✅ Pronto |
 | Orçamentos: listagem com busca e filtro por status, histórico de mudanças de status | ✅ Pronto |
@@ -124,7 +125,7 @@ Não existe cadastro público: o administrador cria os usuários em **Usuários*
 |---|---|
 | Administrador | Tudo, inclusive usuários e configurações da empresa |
 | Compras | Materiais (e preços) e produtos |
-| Vendas | Clientes e orçamentos |
+| Vendas | Clientes, projetos e orçamentos |
 
 Os papéis ficam em `src/utils/permissions.ts`. A API confere a permissão em toda requisição (`401` sem login, `403` sem permissão); a tela só esconde os botões.
 

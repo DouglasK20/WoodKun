@@ -156,9 +156,31 @@ export const productMaterials = mysqlTable("product_materials", {
   quantity: decimal("quantity", { precision: 10, scale: 3, mode: "number" }).notNull(),
 })
 
+// Projeto (ex.: "Casa da Kamile"): agrupa os orçamentos de um mesmo cliente, normalmente um por ambiente.
+// O cliente fica só aqui; o orçamento chega nele pelo projeto
+export const projects = mysqlTable(
+  "projects",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    customerId: int("customer_id").notNull().references(() => customers.id),
+    name: varchar("name", { length: 255 }).notNull(),
+    // Endereço da obra (pode ser diferente do endereço do cliente)
+    zipCode: varchar("zip_code", { length: 9 }),
+    street: varchar("street", { length: 255 }),
+    number: varchar("number", { length: 20 }),
+    complement: varchar("complement", { length: 100 }),
+    neighborhood: varchar("neighborhood", { length: 100 }),
+    city: varchar("city", { length: 100 }),
+    state: varchar("state", { length: 2 }),
+    notes: text("notes"),
+    ...timestamps,
+  },
+  (table) => [index("projects_customer_id_idx").on(table.customerId)]
+)
+
 export const quotes = mysqlTable("quotes", {
   id: int("id").autoincrement().primaryKey(),
-  customerId: int("customer_id").notNull().references(() => customers.id),
+  projectId: int("project_id").notNull().references(() => projects.id),
   title: varchar("title", { length: 255 }).notNull(),
   status: mysqlEnum("status", QUOTE_STATUSES).notNull().default("draft"),
   discount: money("discount").notNull().default(0),
@@ -203,6 +225,7 @@ export const quoteItems = mysqlTable("quote_items", {
 export type User = typeof users.$inferSelect
 export type Customer = typeof customers.$inferSelect
 export type CompanySettings = typeof companySettings.$inferSelect
+export type Project = typeof projects.$inferSelect
 export type Quote = typeof quotes.$inferSelect
 export type Product = typeof products.$inferSelect
 export type Material = typeof materials.$inferSelect

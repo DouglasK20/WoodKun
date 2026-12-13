@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { ColumnDef } from "@tanstack/react-table"
 import { FileText, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -52,6 +53,18 @@ export const columns: ColumnDef<QuoteListResponse>[] = [
           #{row.original.id} · {row.original.itemCount} {row.original.itemCount === 1 ? "item" : "itens"}
         </div>
       </div>
+    ),
+  },
+  {
+    accessorKey: "projectName",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Projeto" />
+    ),
+    enableSorting: true,
+    cell: ({ row }) => (
+      <Link href={`/projetos/cadastro?id=${row.original.projectId}`} className="hover:text-primary hover:underline">
+        {row.original.projectName}
+      </Link>
     ),
   },
   {

@@ -55,8 +55,8 @@ export function QuotesTable({ toolbarActions }: QuotesTableProps) {
       data={filtered}
       columns={columns}
       searchConfig={{
-        columnIds: ["title", "customerName"],
-        placeholder: "Buscar por título ou cliente…",
+        columnIds: ["title", "projectName", "customerName"],
+        placeholder: "Buscar por título, projeto ou cliente…",
       }}
       emptyMessage={statuses.length ? "Nenhum orçamento com os status selecionados." : "Nenhum orçamento cadastrado."}
       toolbarActions={

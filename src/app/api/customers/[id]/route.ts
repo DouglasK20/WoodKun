@@ -40,7 +40,7 @@ export const DELETE = withAuth(async (_request: Request, { params }: RouteContex
   if (result === "not_found") return notFound("Cliente não encontrado")
   if (result === "in_use") {
     return NextResponse.json(
-      { error: "Este cliente possui orçamentos e não pode ser excluído." },
+      { error: "Este cliente possui projetos e não pode ser excluído." },
       { status: 409 }
     )
   }

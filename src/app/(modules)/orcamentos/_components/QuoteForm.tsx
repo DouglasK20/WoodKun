@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form"
+import { Controller, useFieldArray, useForm, useWatch, type FieldErrors } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { addDays, format } from "date-fns"
-import { FileSpreadsheet, FileText, Plus, Trash2 } from "lucide-react"
+import { FileSpreadsheet, FileText, FolderOpen, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { DatePicker } from "@/components/form/DatePicker"
@@ -18,12 +18,14 @@ import { Button } from "@/components/shadcn/button"
 import { Input } from "@/components/shadcn/input"
 import { Skeleton } from "@/components/shadcn/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs"
 import { Textarea } from "@/components/shadcn/textarea"
 import { MEASUREMENT_UNIT_SHORT, QUOTE_STATUSES, QUOTE_STATUS_LABEL } from "@/db/constants"
 import { useCompany, type CompanyResponse } from "@/hooks/queries/useCompany"
 import { useCustomers, type CustomerResponse } from "@/hooks/queries/useCustomers"
 import { useMaterials, type MaterialResponse } from "@/hooks/queries/useMaterials"
 import { useProducts, type ProductListResponse } from "@/hooks/queries/useProducts"
+import { useProjects, type ProjectListResponse } from "@/hooks/queries/useProjects"
 import { useQuote, useSaveQuote, type QuoteResponse } from "@/hooks/queries/useQuotes"
 import { quoteSchema, type QuoteInput, type QuoteItemInput } from "@/schemas/quote"
 import { ApiError } from "@/utils/apiClient"
@@ -38,28 +40,52 @@ const VALIDITY_PRESETS = [
   { label: "Em 30 dias", days: 30 },
 ]
 
+// Abas abaixo dos dados do orçamento. fields: campos de cada aba, para marcar a aba que tem erro
+const TABS = [
+  { value: "itens", fields: ["items"] },
+  { value: "condicoes", fields: ["deliveryTerms", "paymentTerms", "notes"] },
+  { value: "historico", fields: [] },
+] as const satisfies readonly { value: string; fields: readonly (keyof QuoteInput)[] }[]
+type QuoteTab = (typeof TABS)[number]["value"]
+
+const tabHasError = (tab: QuoteTab, errors: FieldErrors<QuoteInput>) =>
+  TABS.find((item) => item.value === tab)!.fields.some((field) => errors[field])
+
+// Mesmo padrão das abas de Configurações e do projeto: ficam montadas (só escondidas) e aparecem com fade
+const TAB_CONTENT_CLASS =
+  "data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in data-[state=active]:duration-200"
+
+// Valor do Select de projeto que significa "criar um projeto novo junto com o orçamento"
+const NEW_PROJECT = "new"
+
 type QuoteFormProps = {
   quoteId?: number
+  // Aberto a partir da tela de um projeto (?projeto=): orçamento novo já vem nele, e voltar leva ao projeto
+  fromProjectId?: number
 }
 
-export function QuoteForm({ quoteId }: QuoteFormProps) {
+export function QuoteForm({ quoteId, fromProjectId }: QuoteFormProps) {
   const quote = useQuote(quoteId)
   const customers = useCustomers()
+  const projects = useProjects()
   const materials = useMaterials()
   const products = useProducts()
   // Condições padrão da empresa, usadas para preencher um orçamento novo
   const company = useCompany()
 
-  const queries = [quote, customers, materials, products, company]
+  const queries = [quote, customers, projects, materials, products, company]
 
   if (queries.some((query) => query.isLoading)) {
     return (
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-72 w-full" />
+      <div className="space-y-6">
+        {quoteId && <Skeleton className="h-8 w-96" />}
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-2">
+            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-72 w-full" />
+          </div>
+          <Skeleton className="h-56 w-full" />
         </div>
-        <Skeleton className="h-56 w-full" />
       </div>
     )
   }
@@ -78,21 +104,46 @@ export function QuoteForm({ quoteId }: QuoteFormProps) {
 
   // Só monta o formulário depois de ter os dados, porque o react-hook-form lê os defaultValues uma vez só
   return (
-    <QuoteFormFields
-      // key: um orçamento novo que vira edição é recriado com os dados salvos
-      key={quote.data?.id ?? "novo"}
-      quote={quote.data}
-      customers={customers.data ?? []}
-      materials={materials.data ?? []}
-      products={products.data ?? []}
-      company={company.data ?? null}
-    />
+    <div className="space-y-6">
+      {quote.data && <QuoteHeader quote={quote.data} />}
+      <QuoteFormFields
+        // key: um orçamento novo que vira edição é recriado com os dados salvos
+        key={quote.data?.id ?? "novo"}
+        quote={quote.data}
+        customers={customers.data ?? []}
+        projects={projects.data ?? []}
+        fromProjectId={fromProjectId}
+        materials={materials.data ?? []}
+        products={products.data ?? []}
+        company={company.data ?? null}
+      />
+    </div>
+  )
+}
+
+// Título do orçamento salvo com o caminho do projeto ("Casa da Kamile › Quarto"); o projeto é um link de volta
+function QuoteHeader({ quote }: { quote: QuoteResponse }) {
+  return (
+    <h1 className="flex flex-wrap items-baseline gap-x-2 text-2xl font-bold">
+      <Link
+        href={`/projetos/cadastro?id=${quote.projectId}`}
+        className="font-normal text-muted-foreground transition-colors hover:text-primary hover:underline"
+      >
+        {quote.projectName}
+      </Link>
+      <span className="font-normal text-muted-foreground" aria-hidden="true">
+        ›
+      </span>
+      <span>{quote.title}</span>
+    </h1>
   )
 }
 
 type QuoteFormFieldsProps = {
   quote?: QuoteResponse
   customers: CustomerResponse[]
+  projects: ProjectListResponse[]
+  fromProjectId?: number
   materials: MaterialResponse[]
   products: ProductListResponse[]
   company: CompanyResponse | null
@@ -107,23 +158,32 @@ function newQuoteTerms(company: CompanyResponse | null) {
   }
 }
 
-function QuoteFormFields({ quote, customers, materials, products, company }: QuoteFormFieldsProps) {
+function QuoteFormFields({ quote, customers, projects, fromProjectId, materials, products, company }: QuoteFormFieldsProps) {
   const router = useRouter()
   const [intent, setIntent] = useState<SaveIntent>("stay")
+  const [tab, setTab] = useState<QuoteTab>("itens")
   const saveQuote = useSaveQuote()
+
+  // Projeto de onde a tela foi aberta (orçamento novo nasce nele)
+  const fromProject = projects.find((project) => project.id === fromProjectId)
+  // "Salvar e voltar" e "Cancelar" levam de volta ao projeto quando a tela foi aberta por ele
+  const backHref = fromProjectId ? `/projetos/cadastro?id=${fromProjectId}` : "/orcamentos"
 
   const {
     register,
     control,
     handleSubmit,
     setError,
+    setValue,
     reset,
     formState: { errors, isDirty },
   } = useForm<QuoteInput>({
     resolver: zodResolver(quoteSchema),
     defaultValues: {
-      // NaN = nenhum cliente selecionado; o zod transforma isso em "Selecione o cliente"
-      customerId: quote?.customerId ?? NaN,
+      // NaN = nenhum cliente/projeto selecionado; o zod transforma isso em "Selecione o cliente"/"Selecione o projeto"
+      customerId: quote?.customerId ?? fromProject?.customerId ?? NaN,
+      projectId: quote?.projectId ?? fromProject?.id ?? NaN,
+      newProjectName: "",
       title: quote?.title ?? "",
       status: quote?.status ?? "draft",
       discount: quote?.discount ?? 0,
@@ -137,6 +197,12 @@ function QuoteFormFields({ quote, customers, materials, products, company }: Quo
   })
 
   const { fields, append, remove } = useFieldArray({ control, name: "items" })
+
+  // Os projetos do cliente escolhido. Cliente sem projetos já começa com "Novo projeto"
+  const customerId = useWatch({ control, name: "customerId" })
+  const projectId = useWatch({ control, name: "projectId" })
+  const customerProjects = projects.filter((project) => project.customerId === customerId)
+  const savedProjectId = quote?.projectId
 
   // Re-renderiza quando itens ou desconto mudam, para o resumo acompanhar a digitação
   const items = useWatch({ control, name: "items" })
@@ -157,11 +223,12 @@ function QuoteFormFields({ quote, customers, materials, products, company }: Quo
       {
         onSuccess: (saved) => {
           toast.success(quote ? "Orçamento atualizado" : "Orçamento cadastrado")
-          if (saveIntent === "back") router.push("/orcamentos")
+          if (saveIntent === "back") router.push(backHref)
           // Orçamento novo: a página vira a edição do orçamento criado (salvar de novo atualiza, não duplica)
-          else if (!quote) router.replace(`/orcamentos/cadastro?id=${saved.id}`)
-          // Edição: o form passa a considerar o que foi salvo como "sem alterações"
-          else reset(values)
+          else if (!quote) router.replace(`/orcamentos/cadastro?id=${saved.id}${fromProjectId ? `&projeto=${fromProjectId}` : ""}`)
+          // Edição: o form passa a considerar o que foi salvo como "sem alterações".
+          // Se um projeto novo foi criado, o form passa a apontar para ele (senão salvar de novo criaria outro)
+          else reset({ ...values, projectId: saved.projectId, newProjectName: "" })
         },
         onError: (error) => {
           // Se a API recusou algum campo (400), mostra o erro embaixo do campo
@@ -175,33 +242,21 @@ function QuoteFormFields({ quote, customers, materials, products, company }: Quo
     )
   }
 
+  // Um erro numa aba fechada ficaria invisível: se a aba aberta não tem erro, abre a primeira que tem
+  function showTabWithError(formErrors: FieldErrors<QuoteInput>) {
+    if (tabHasError(tab, formErrors)) return
+    const tabWithError = TABS.find((item) => tabHasError(item.value, formErrors))
+    if (tabWithError) setTab(tabWithError.value)
+  }
+  const submit = (saveIntent: SaveIntent) => handleSubmit((values) => onSubmit(values, saveIntent), showTabWithError)
+
   const itemsError = errors.items?.message ?? errors.items?.root?.message
 
   return (
-    <form noValidate onSubmit={handleSubmit((values) => onSubmit(values, "stay"))} className="grid items-start gap-6 lg:grid-cols-3">
+    <form noValidate onSubmit={submit("stay")} className="grid items-start gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <FormSection title="Dados do orçamento">
-          <Field label="Título" htmlFor="title" error={errors.title?.message} className="sm:col-span-4">
-            <Input id="title" placeholder="Ex.: Cozinha planejada" {...register("title")} />
-          </Field>
-
-          <Field label="Status" htmlFor="status" error={errors.status?.message} className="sm:col-span-2">
-            <Controller
-              control={control}
-              name="status"
-              render={({ field }) => (
-                <Select
-                  id="status"
-                  options={QUOTE_STATUSES.map((status) => ({ value: status, label: QUOTE_STATUS_LABEL[status] }))}
-                  value={field.value}
-                  onChange={field.onChange}
-                  onBlur={field.onBlur}
-                />
-              )}
-            />
-          </Field>
-
-          <Field label="Cliente" htmlFor="customerId" error={errors.customerId?.message} className="sm:col-span-4">
+          <Field label="Cliente" htmlFor="customerId" error={errors.customerId?.message} className="sm:col-span-3">
             {customers.length ? (
               <Controller
                 control={control}
@@ -216,7 +271,14 @@ function QuoteFormFields({ quote, customers, materials, products, company }: Quo
                     }))}
                     // O Select trabalha com texto; o schema espera número (NaN = nenhum cliente)
                     value={Number.isFinite(field.value) ? String(field.value) : ""}
-                    onChange={(value) => field.onChange(value === "" ? NaN : Number(value))}
+                    onChange={(value) => {
+                      const id = value === "" ? NaN : Number(value)
+                      field.onChange(id)
+                      // Trocou o cliente: o projeto escolhido era do cliente anterior.
+                      // Sem projetos, já fica em "Novo projeto"; com projetos, a pessoa escolhe
+                      const hasProjects = projects.some((project) => project.customerId === id)
+                      setValue("projectId", Number.isFinite(id) && !hasProjects ? null : NaN, { shouldDirty: true })
+                    }}
                     onBlur={field.onBlur}
                     placeholder="Buscar cliente…"
                     searchable
@@ -234,7 +296,79 @@ function QuoteFormFields({ quote, customers, materials, products, company }: Quo
             )}
           </Field>
 
-          <Field label="Válido até" htmlFor="validUntil" error={errors.validUntil?.message} className="sm:col-span-2">
+          <Field label="Projeto" htmlFor="projectId" error={errors.projectId?.message} className="sm:col-span-3">
+            <div className="flex items-center gap-1">
+              <Controller
+                control={control}
+                name="projectId"
+                render={({ field }) => (
+                  <Select
+                    id="projectId"
+                    options={[
+                      ...customerProjects.map((project) => ({
+                        value: String(project.id),
+                        label: project.name,
+                        description: `${project.quoteCount} ${project.quoteCount === 1 ? "orçamento" : "orçamentos"}`,
+                      })),
+                      { value: NEW_PROJECT, label: "+ Novo projeto" },
+                    ]}
+                    // null = projeto novo; NaN = nada escolhido
+                    value={field.value === null ? NEW_PROJECT : Number.isFinite(field.value) ? String(field.value) : ""}
+                    onChange={(value) => field.onChange(value === NEW_PROJECT ? null : value === "" ? NaN : Number(value))}
+                    onBlur={field.onBlur}
+                    placeholder={Number.isFinite(customerId) ? "Selecione o projeto…" : "Escolha o cliente primeiro"}
+                    disabled={!Number.isFinite(customerId)}
+                    searchable
+                    invalid={!!errors.projectId}
+                    className="min-w-0 flex-1"
+                  />
+                )}
+              />
+              {/* Atalho para o resumo do projeto salvo (não aparece enquanto a troca de projeto não foi salva) */}
+              {savedProjectId !== undefined && projectId === savedProjectId && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  asChild
+                  title="Abrir projeto"
+                  // Mesmo visual dos ícones de ação das tabelas: pequeno, cinza, ganha cor no hover
+                  className="size-8 shrink-0 self-center text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4"
+                >
+                  <Link href={`/projetos/cadastro?id=${savedProjectId}`} aria-label="Abrir projeto">
+                    <FolderOpen />
+                  </Link>
+                </Button>
+              )}
+            </div>
+          </Field>
+
+          {projectId === null && (
+            <Field label="Nome do novo projeto" htmlFor="newProjectName" error={errors.newProjectName?.message} className="sm:col-span-6">
+              <Input id="newProjectName" placeholder="Ex.: Casa da Kamile" {...register("newProjectName")} />
+            </Field>
+          )}
+
+          <Field label="Título" htmlFor="title" error={errors.title?.message} className="sm:col-span-6">
+            <Input id="title" placeholder="Ex.: Cozinha, Quarto do casal" {...register("title")} />
+          </Field>
+
+          <Field label="Status" htmlFor="status" error={errors.status?.message} className="sm:col-span-3">
+            <Controller
+              control={control}
+              name="status"
+              render={({ field }) => (
+                <Select
+                  id="status"
+                  options={QUOTE_STATUSES.map((status) => ({ value: status, label: QUOTE_STATUS_LABEL[status] }))}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                />
+              )}
+            />
+          </Field>
+
+          <Field label="Válido até" htmlFor="validUntil" error={errors.validUntil?.message} className="sm:col-span-3">
             <Controller
               control={control}
               name="validUntil"
@@ -251,127 +385,163 @@ function QuoteFormFields({ quote, customers, materials, products, company }: Quo
               )}
             />
           </Field>
-
-          <Field label="Observações" htmlFor="notes" error={errors.notes?.message} className="sm:col-span-6">
-            <Textarea id="notes" rows={2} placeholder="Detalhes do projeto, acabamentos, combinados com o cliente…" {...register("notes")} />
-          </Field>
         </FormSection>
 
-        <FormSection
-          title="Condições"
-          description={
-            !quote && (company?.paymentTerms || company?.deliveryTerms)
-              ? "Preenchidas com as condições padrão da empresa. Altere se este orçamento for diferente."
-              : "Saem no PDF do orçamento."
-          }
-        >
-          <Field label="Prazo de entrega" htmlFor="deliveryTerms" error={errors.deliveryTerms?.message} className="sm:col-span-6">
-            <Input id="deliveryTerms" placeholder="Ex.: 30 dias úteis após a aprovação do projeto" {...register("deliveryTerms")} />
-          </Field>
-          <Field label="Forma de pagamento" htmlFor="paymentTerms" error={errors.paymentTerms?.message} className="sm:col-span-6">
-            <Textarea id="paymentTerms" rows={2} placeholder="Ex.: 50% na aprovação e 50% na entrega" {...register("paymentTerms")} />
-          </Field>
-        </FormSection>
+        {/* Itens é o trabalho principal; condições e histórico ficam em abas ao lado */}
+        <Tabs value={tab} onValueChange={(value) => setTab(value as QuoteTab)}>
+          <TabsList>
+            <TabsTrigger value="itens">
+              Itens
+              <span className="rounded-full bg-muted-foreground/15 px-1.5 text-xs tabular-nums">{fields.length}</span>
+              {tabHasError("itens", errors) && (
+                <>
+                  <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
+                  <span className="sr-only">(contém erros)</span>
+                </>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="condicoes">
+              Condições e observações
+              {tabHasError("condicoes", errors) && (
+                <>
+                  <span className="size-1.5 rounded-full bg-destructive" aria-hidden="true" />
+                  <span className="sr-only">(contém erros)</span>
+                </>
+              )}
+            </TabsTrigger>
+            {quote && <TabsTrigger value="historico">Histórico</TabsTrigger>}
+          </TabsList>
 
-        <FormSection
-          title="Itens"
-          description="Os valores ficam congelados no orçamento: mudar o preço de um material depois não altera este orçamento."
-          grid={false}
-        >
-          <QuoteItemPicker materials={materials} products={products} onAdd={append} />
+          {/* forceMount: as abas ficam montadas (só escondidas), então campos e validação seguem funcionando */}
+          <TabsContent value="itens" forceMount className={TAB_CONTENT_CLASS}>
+            <FormSection
+              title="Itens"
+              description="Os valores ficam congelados no orçamento: mudar o preço de um material depois não altera este orçamento."
+              grid={false}
+            >
+              <QuoteItemPicker materials={materials} products={products} onAdd={append} />
 
-          {fields.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
-              Nenhum item adicionado.
-            </p>
-          ) : (
-            <div className="overflow-x-auto rounded-md border border-border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="min-w-56">Descrição</TableHead>
-                    <TableHead className="w-36">Quantidade</TableHead>
-                    <TableHead className="w-32">Valor unit. (R$)</TableHead>
-                    <TableHead className="text-right">Subtotal</TableHead>
-                    <TableHead className="w-12" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {fields.map((field, index) => {
-                    const item = items?.[index]
-                    const itemErrors = errors.items?.[index]
-                    const unit = MEASUREMENT_UNIT_SHORT[field.measurementUnit]
-
-                    return (
-                      // field.id é a chave estável gerada pelo useFieldArray (não usar o index como key)
-                      <TableRow key={field.id} className="align-top">
-                        <TableCell>
-                          <Input
-                            aria-label="Descrição"
-                            className="h-9"
-                            {...register(`items.${index}.description`)}
-                          />
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {field.type === "PRODUCT" ? "Produto" : "Material"}
-                          </p>
-                          {itemErrors?.description && (
-                            <p className="text-xs text-destructive">{itemErrors.description.message}</p>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <Input
-                              type="number"
-                              step="any"
-                              min="0"
-                              aria-label="Quantidade"
-                              className="h-9 w-20"
-                              {...register(`items.${index}.quantity`, { valueAsNumber: true })}
-                            />
-                            <span className="text-sm text-muted-foreground">{unit}</span>
-                          </div>
-                          {itemErrors?.quantity && (
-                            <p className="mt-1 text-xs text-destructive">{itemErrors.quantity.message}</p>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            aria-label="Valor unitário"
-                            className="h-9 w-28"
-                            {...register(`items.${index}.unitPrice`, { valueAsNumber: true })}
-                          />
-                          {itemErrors?.unitPrice && (
-                            <p className="mt-1 text-xs text-destructive">{itemErrors.unitPrice.message}</p>
-                          )}
-                        </TableCell>
-                        <TableCell className="pt-4 text-right font-medium">
-                          {formatCurrency(toNumber(item?.quantity ?? 0) * toNumber(item?.unitPrice ?? 0))}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            title="Remover"
-                            className="cursor-pointer text-destructive hover:text-destructive"
-                            onClick={() => remove(index)}
-                          >
-                            <Trash2 />
-                          </Button>
-                        </TableCell>
+              {fields.length === 0 ? (
+                <p className="rounded-md border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
+                  Nenhum item adicionado.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-md border border-border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead className="min-w-56">Descrição</TableHead>
+                        <TableHead className="w-36">Quantidade</TableHead>
+                        <TableHead className="w-32">Valor unit. (R$)</TableHead>
+                        <TableHead className="text-right">Subtotal</TableHead>
+                        <TableHead className="w-12" />
                       </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+                    </TableHeader>
+                    <TableBody>
+                      {fields.map((field, index) => {
+                        const item = items?.[index]
+                        const itemErrors = errors.items?.[index]
+                        const unit = MEASUREMENT_UNIT_SHORT[field.measurementUnit]
 
-          {itemsError && <p className="text-sm text-destructive">{itemsError}</p>}
-        </FormSection>
+                        return (
+                          // field.id é a chave estável gerada pelo useFieldArray (não usar o index como key)
+                          <TableRow key={field.id} className="align-top">
+                            <TableCell>
+                              <Input
+                                aria-label="Descrição"
+                                className="h-9"
+                                {...register(`items.${index}.description`)}
+                              />
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {field.type === "PRODUCT" ? "Produto" : "Material"}
+                              </p>
+                              {itemErrors?.description && (
+                                <p className="text-xs text-destructive">{itemErrors.description.message}</p>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  aria-label="Quantidade"
+                                  className="h-9 w-20"
+                                  {...register(`items.${index}.quantity`, { valueAsNumber: true })}
+                                />
+                                <span className="text-sm text-muted-foreground">{unit}</span>
+                              </div>
+                              {itemErrors?.quantity && (
+                                <p className="mt-1 text-xs text-destructive">{itemErrors.quantity.message}</p>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                aria-label="Valor unitário"
+                                className="h-9 w-28"
+                                {...register(`items.${index}.unitPrice`, { valueAsNumber: true })}
+                              />
+                              {itemErrors?.unitPrice && (
+                                <p className="mt-1 text-xs text-destructive">{itemErrors.unitPrice.message}</p>
+                              )}
+                            </TableCell>
+                            <TableCell className="pt-4 text-right font-medium">
+                              {formatCurrency(toNumber(item?.quantity ?? 0) * toNumber(item?.unitPrice ?? 0))}
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                title="Remover"
+                                className="cursor-pointer text-destructive hover:text-destructive"
+                                onClick={() => remove(index)}
+                              >
+                                <Trash2 />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        )
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+
+              {itemsError && <p className="text-sm text-destructive">{itemsError}</p>}
+            </FormSection>
+          </TabsContent>
+
+          <TabsContent value="condicoes" forceMount className={TAB_CONTENT_CLASS}>
+            <FormSection
+              title="Condições e observações"
+              description={
+                !quote && (company?.paymentTerms || company?.deliveryTerms)
+                  ? "Preenchidas com as condições padrão da empresa. Altere se este orçamento for diferente."
+                  : "Saem no PDF do orçamento."
+              }
+            >
+              <Field label="Prazo de entrega" htmlFor="deliveryTerms" error={errors.deliveryTerms?.message} className="sm:col-span-6">
+                <Input id="deliveryTerms" placeholder="Ex.: 30 dias úteis após a aprovação do projeto" {...register("deliveryTerms")} />
+              </Field>
+              <Field label="Forma de pagamento" htmlFor="paymentTerms" error={errors.paymentTerms?.message} className="sm:col-span-6">
+                <Textarea id="paymentTerms" rows={2} placeholder="Ex.: 50% na aprovação e 50% na entrega" {...register("paymentTerms")} />
+              </Field>
+              <Field label="Observações" htmlFor="notes" error={errors.notes?.message} className="sm:col-span-6">
+                <Textarea id="notes" rows={3} placeholder="Detalhes do projeto, acabamentos, combinados com o cliente…" {...register("notes")} />
+              </Field>
+            </FormSection>
+          </TabsContent>
+
+          {quote && (
+            <TabsContent value="historico" forceMount className={TAB_CONTENT_CLASS}>
+              <QuoteHistory history={quote.history} />
+            </TabsContent>
+          )}
+        </Tabs>
       </div>
 
       <aside className="space-y-4 lg:sticky lg:top-6">
@@ -414,8 +584,8 @@ function QuoteFormFields({ quote, customers, materials, products, company }: Quo
         <FormActions
           pending={saveQuote.isPending}
           intent={intent}
-          onSaveAndBack={handleSubmit((values) => onSubmit(values, "back"))}
-          cancelHref="/orcamentos"
+          onSaveAndBack={submit("back")}
+          cancelHref={backHref}
           layout="stacked"
         />
 
@@ -446,7 +616,6 @@ function QuoteFormFields({ quote, customers, materials, products, company }: Quo
           </section>
         )}
 
-        {quote && <QuoteHistory history={quote.history} />}
       </aside>
     </form>
   )

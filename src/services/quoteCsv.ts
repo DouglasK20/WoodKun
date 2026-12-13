@@ -21,6 +21,7 @@ function row(...values: string[]) {
 export function buildQuoteCsv(quote: QuoteDetail) {
   const lines = [
     row("Orçamento", `#${quote.id} - ${quote.title}`),
+    row("Projeto", quote.projectName),
     row("Cliente", quote.customerName),
     row("Status", QUOTE_STATUS_LABEL[quote.status]),
     row("Data", formatDate(quote.createdAt.toISOString())),

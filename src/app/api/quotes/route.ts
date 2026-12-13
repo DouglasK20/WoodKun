@@ -18,6 +18,7 @@ export const POST = withAuth(async (request: Request) => {
   const user = (await getCurrentUser())!
   const result = await createQuote(data, { id: user.id, name: user.name })
   if (result.invalidField === "customerId") return fieldError("customerId", "Cliente não encontrado")
+  if (result.invalidField === "projectId") return fieldError("projectId", "Projeto não encontrado para este cliente")
   if (result.invalidField === "items") return fieldError("items", "Algum material ou produto da lista não existe mais")
 
   return NextResponse.json(result.quote, { status: 201 })

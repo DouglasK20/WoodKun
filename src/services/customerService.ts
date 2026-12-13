@@ -51,7 +51,7 @@ export async function deleteCustomer(id: number): Promise<"deleted" | "not_found
     await db.delete(customers).where(eq(customers.id, id))
     return "deleted"
   } catch (error) {
-    // O cliente tem orçamentos
+    // O cliente tem projetos
     if (isForeignKeyError(error)) return "in_use"
     throw error
   }

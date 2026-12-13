@@ -1,4 +1,3 @@
-import { History } from "lucide-react"
 import type { QuoteResponse } from "@/hooks/queries/useQuotes"
 import { formatDateTime } from "@/utils/format"
 import { QuoteStatusBadge } from "./QuoteStatusBadge"
@@ -8,11 +7,8 @@ export function QuoteHistory({ history }: { history: QuoteResponse["history"] })
   if (history.length === 0) return null
 
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-card p-5">
-      <h2 className="flex items-center gap-2 font-semibold">
-        <History className="size-4 text-primary" />
-        Histórico
-      </h2>
+    <section className="rounded-lg border border-border bg-card p-5">
+      {/* Sem título: fica na aba "Histórico" do orçamento */}
       <ol className="relative space-y-4 border-l border-border pl-4">
         {[...history].reverse().map((entry, index) => (
           <li key={`${entry.changedAt}-${index}`} className="relative">

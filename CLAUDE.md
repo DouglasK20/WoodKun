@@ -39,7 +39,7 @@ Cada módulo segue o mesmo padrão de URL:
 - `/<modulo>/cadastro` — cadastro de um novo registro
 - `/<modulo>/cadastro?id=1` — edição do registro 1
 
-O Início (`/`) é só o painel de indicadores; os orçamentos seguem o padrão (`/orcamentos` e `/orcamentos/cadastro?id=`).
+O Início (`/`) é só o painel de indicadores; projetos e orçamentos seguem o padrão (`/projetos`, `/orcamentos` e `/orcamentos/cadastro?id=`). `/orcamentos/cadastro?projeto=<id>` (com ou sem `id`) abre o orçamento vindo da tela do projeto: o novo já nasce nele e "Salvar e voltar"/"Cancelar" voltam ao projeto.
 
 Não criar rotas dinâmicas `[id]` para edição: a página `cadastro/page.tsx` lê `searchParams.id`, busca o registro (chamando `notFound()` se o id for inválido ou não existir) e passa para o mesmo formulário.
 
@@ -119,6 +119,12 @@ materiais/
 - Itens de orçamento guardam cópia de descrição, unidade e preço do momento; não depender do preço atual do material. Cada item é `MATERIAL` (com `materialId`) ou `PRODUCT` (com `productId`, unidade `UN` e preço = preço calculado do produto).
 - Toda mudança de status (e a criação) grava uma linha em `quote_status_history` com data e quem fez (nome copiado), dentro da mesma transação do orçamento. Os services de orçamento recebem um `Actor` (usuário logado), que as rotas obtêm com `getCurrentUser()`.
 - Total do orçamento = subtotal dos itens − desconto em R$ (`calculateQuoteTotal`); o desconto não pode passar do subtotal.
+- **Projetos**: todo orçamento pertence a um projeto (`quotes.project_id`, obrigatório), e o **cliente fica só no projeto** (o orçamento não tem `customer_id`; `listQuotes`/`getQuote` devolvem `customerId`/`customerName` pelo projeto). Um projeto agrupa os orçamentos de um cliente, normalmente um por ambiente, cada um com o próprio status.
+- O status do projeto **não é salvo**: `getProjectStatus` (`src/db/constants.ts`) calcula a partir dos status dos orçamentos (sem orçamentos / em negociação / fechado parcial / fechado / perdido). Totais orçado/aprovado também são calculados (`projectService`).
+- O form do orçamento escolhe cliente e projeto; `projectId: null` + `newProjectName` cria o projeto na mesma transação do orçamento (`resolveProjectId`). A API recusa projeto de outro cliente (400 em `projectId`). Projeto com orçamentos não pode ser excluído (409). Desconto continua por orçamento (não há desconto no projeto).
+- Tela do projeto salvo: cabeçalho só leitura (nome, status, cliente, endereço da obra), abas "Orçamentos" (padrão) e "Dados do projeto" e a lateral fixa com o resumo; os botões de salvar ficam na lateral e só aparecem na aba de dados (o `<form>` envolve abas e lateral). Projeto novo mostra só o formulário. As abas seguem o padrão de Configurações (`forceMount` + `data-[state=inactive]:hidden`).
+- Tela do orçamento: "Dados do orçamento" (cliente, projeto, título, status, validade) fica fixo no topo; abaixo, abas "Itens" (padrão), "Condições e observações" e "Histórico" (só orçamento salvo); a lateral tem Resumo, botões e Exportar. Orçamento salvo tem título "Projeto › Orçamento" (o projeto é link). Ao salvar com erro numa aba fechada, abre a primeira aba com erro e a aba mostra um ponto vermelho (`TABS`/`tabHasError`, mesmo padrão de Configurações).
+- Salvar orçamento invalida `["projects"]`; salvar projeto ou cliente invalida `["quotes"]` (nomes aparecem nas listagens).
 - Fuso: toda conexão do app roda `SET time_zone = '+00:00'` (`src/db/index.ts`), porque o Drizzle lê/grava `timestamp` assumindo UTC. Não criar conexões fora do `db` exportado. Na tela, horários são convertidos para o fuso do navegador (`formatDateTime`).
 - Colunas `date` usam `{ mode: "string" }` ("AAAA-MM-DD"), para o dia não mudar por fuso horário; formatar com `formatDate` (`src/utils/format.ts`).
 - Enums e labels de exibição ficam em `src/db/constants.ts` (sem importar Drizzle, para poder usar em componentes client).

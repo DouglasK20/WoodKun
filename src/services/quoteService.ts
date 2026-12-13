@@ -1,11 +1,10 @@
 // Acesso ao banco para orçamentos. Usado pela API; nunca importar em componente client
-import { asc, count, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm"
+import { asc, count, desc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm"
 import { db } from "@/db"
-import { customers, materials, products, quoteItems, quotes, quoteStatusHistory } from "@/db/schema"
+import { customers, materials, products, projects, quoteItems, quotes, quoteStatusHistory } from "@/db/schema"
 import type { QuoteInput } from "@/schemas/quote"
 import { calculateItemsTotal, calculateQuoteTotal, roundMoney } from "@/utils/pricing"
 
-// Lista com nome do cliente e subtotal calculado no banco (SUM dos itens), mais recentes primeiro
 // Quem está fazendo a alteração (vai para o histórico de status)
 export type Actor = { id: string; name: string }
 
@@ -15,10 +14,16 @@ const lastTimeIn = (status: "approved" | "rejected" | "sent") =>
     (value) => (value ? new Date(value) : null)
   )
 
-export async function listQuotes() {
+// Lista com projeto, cliente (do projeto) e subtotal calculado no banco (SUM dos itens), mais recentes primeiro
+// Com projectId, só os orçamentos daquele projeto (tela do projeto)
+export async function listQuotes(filter: { projectId?: number } = {}) {
+  const where: SQL | undefined = filter.projectId ? eq(quotes.projectId, filter.projectId) : undefined
+
   const rows = await db
     .select({
       ...getTableColumns(quotes),
+      projectName: projects.name,
+      customerId: projects.customerId,
       customerName: customers.name,
       subtotal: sql<number>`coalesce(sum(${quoteItems.quantity} * ${quoteItems.unitPrice}), 0)`.mapWith(Number),
       itemCount: count(quoteItems.id),
@@ -27,9 +32,11 @@ export async function listQuotes() {
       rejectedAt: lastTimeIn("rejected"),
     })
     .from(quotes)
-    .innerJoin(customers, eq(customers.id, quotes.customerId))
+    .innerJoin(projects, eq(projects.id, quotes.projectId))
+    .innerJoin(customers, eq(customers.id, projects.customerId))
     .leftJoin(quoteItems, eq(quoteItems.quoteId, quotes.id))
-    .groupBy(quotes.id, customers.id)
+    .where(where)
+    .groupBy(quotes.id, projects.id, customers.id)
     .orderBy(desc(quotes.createdAt), desc(quotes.id))
 
   return rows.map((row) => ({
@@ -41,9 +48,15 @@ export async function listQuotes() {
 
 export async function getQuote(id: number) {
   const [quote] = await db
-    .select({ ...getTableColumns(quotes), customerName: customers.name })
+    .select({
+      ...getTableColumns(quotes),
+      projectName: projects.name,
+      customerId: projects.customerId,
+      customerName: customers.name,
+    })
     .from(quotes)
-    .innerJoin(customers, eq(customers.id, quotes.customerId))
+    .innerJoin(projects, eq(projects.id, quotes.projectId))
+    .innerJoin(customers, eq(customers.id, projects.customerId))
     .where(eq(quotes.id, id))
     .limit(1)
   if (!quote) return undefined
@@ -78,10 +91,18 @@ export async function getQuote(id: number) {
   return { ...quote, items, history, subtotal, total: calculateQuoteTotal(subtotal, quote.discount) }
 }
 
-// Confere se cliente, materiais e produtos referenciados existem. Devolve o campo com problema (ou null)
-async function findInvalidReference(input: QuoteInput): Promise<"customerId" | "items" | null> {
-  const [customer] = await db.select({ id: customers.id }).from(customers).where(eq(customers.id, input.customerId))
-  if (!customer) return "customerId"
+// Confere se projeto (do cliente informado), cliente, materiais e produtos existem. Devolve o campo com problema (ou null)
+async function findInvalidReference(input: QuoteInput): Promise<"customerId" | "projectId" | "items" | null> {
+  if (input.projectId !== null) {
+    const [project] = await db
+      .select({ customerId: projects.customerId })
+      .from(projects)
+      .where(eq(projects.id, input.projectId))
+    if (!project || project.customerId !== input.customerId) return "projectId"
+  } else {
+    const [customer] = await db.select({ id: customers.id }).from(customers).where(eq(customers.id, input.customerId))
+    if (!customer) return "customerId"
+  }
 
   const materialIds = [...new Set(input.items.flatMap((item) => (item.materialId ? [item.materialId] : [])))]
   const productIds = [...new Set(input.items.flatMap((item) => (item.productId ? [item.productId] : [])))]
@@ -97,9 +118,9 @@ async function findInvalidReference(input: QuoteInput): Promise<"customerId" | "
   return null
 }
 
-function toRow(input: QuoteInput) {
+function toRow(input: QuoteInput, projectId: number) {
   return {
-    customerId: input.customerId,
+    projectId,
     title: input.title,
     status: input.status,
     discount: input.discount,
@@ -124,6 +145,15 @@ function toItemRows(quoteId: number, input: QuoteInput) {
   }))
 }
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+// Projeto escolhido ou, sem projectId, um projeto novo do cliente criado na mesma transação do orçamento
+async function resolveProjectId(tx: Transaction, input: QuoteInput) {
+  if (input.projectId !== null) return input.projectId
+  const [{ id }] = await tx.insert(projects).values({ customerId: input.customerId, name: input.newProjectName }).$returningId()
+  return id
+}
+
 function historyRow(quoteId: number, status: QuoteInput["status"], actor: Actor) {
   return { quoteId, status, changedBy: actor.id, changedByName: actor.name }
 }
@@ -132,9 +162,10 @@ export async function createQuote(input: QuoteInput, actor: Actor) {
   const invalidField = await findInvalidReference(input)
   if (invalidField) return { invalidField }
 
-  // Transação: orçamento e itens são salvos juntos, ou nada é salvo
+  // Transação: projeto novo (se for o caso), orçamento e itens são salvos juntos, ou nada é salvo
   const id = await db.transaction(async (tx) => {
-    const [{ id }] = await tx.insert(quotes).values(toRow(input)).$returningId()
+    const projectId = await resolveProjectId(tx, input)
+    const [{ id }] = await tx.insert(quotes).values(toRow(input, projectId)).$returningId()
     await tx.insert(quoteItems).values(toItemRows(id, input))
     // Primeiro registro do histórico: o status com que o orçamento nasceu
     await tx.insert(quoteStatusHistory).values(historyRow(id, input.status, actor))
@@ -153,7 +184,8 @@ export async function updateQuote(id: number, input: QuoteInput, actor: Actor) {
 
   // Apaga os itens antigos e grava os novos, tudo na mesma transação
   await db.transaction(async (tx) => {
-    await tx.update(quotes).set(toRow(input)).where(eq(quotes.id, id))
+    const projectId = await resolveProjectId(tx, input)
+    await tx.update(quotes).set(toRow(input, projectId)).where(eq(quotes.id, id))
     await tx.delete(quoteItems).where(eq(quoteItems.quoteId, id))
     await tx.insert(quoteItems).values(toItemRows(id, input))
     // Só registra no histórico quando o status realmente muda (editar itens ou título não conta)

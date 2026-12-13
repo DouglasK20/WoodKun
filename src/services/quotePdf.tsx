@@ -4,7 +4,7 @@ import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } f
 import sharp from "sharp"
 import { MEASUREMENT_UNIT_SHORT } from "@/db/constants"
 import type { CompanySettings, Customer } from "@/db/schema"
-import { formatCurrency, formatDate } from "@/utils/format"
+import { formatAddress, formatCurrency, formatDate } from "@/utils/format"
 import type { QuoteDetail } from "./quoteService"
 import { readImageByUrl } from "./uploadService"
 
@@ -46,6 +46,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 8, color: colors.muted, textTransform: "uppercase", marginBottom: 4 },
   customerName: { fontSize: 12, fontFamily: "Helvetica-Bold", marginBottom: 2 },
   title: { fontSize: 14, fontFamily: "Helvetica-Bold", marginTop: 16, marginBottom: 10 },
+  projectName: { marginTop: -8, marginBottom: 10 },
   tableHeader: {
     flexDirection: "row",
     backgroundColor: colors.headerBackground,
@@ -98,14 +99,6 @@ type AddressAndContact = Pick<
   Customer,
   "document" | "phone" | "email" | "zipCode" | "street" | "number" | "complement" | "neighborhood" | "city" | "state"
 >
-
-function formatAddress(entity: AddressAndContact) {
-  const streetLine = [entity.street, entity.number, entity.complement].filter(Boolean).join(", ")
-  const cityLine = [entity.neighborhood, [entity.city, entity.state].filter(Boolean).join("/")]
-    .filter(Boolean)
-    .join(" - ")
-  return [streetLine, cityLine, entity.zipCode && `CEP ${entity.zipCode}`].filter(Boolean).join(" · ")
-}
 
 function formatContact(entity: AddressAndContact) {
   return [entity.document, entity.phone, entity.email].filter(Boolean).join(" · ")
@@ -169,6 +162,8 @@ function QuoteDocument({ quote, customer, company, logo }: QuoteDocumentProps) {
         {address && <Text style={styles.muted}>{address}</Text>}
 
         <Text style={styles.title}>{quote.title}</Text>
+        {/* Projeto ao qual o ambiente pertence. Os projetos criados a partir de orçamentos antigos têm o mesmo nome do título */}
+        {quote.projectName !== quote.title && <Text style={[styles.muted, styles.projectName]}>Projeto: {quote.projectName}</Text>}
 
         <View style={styles.tableHeader}>
           <Text style={styles.colDescription}>Descrição</Text>

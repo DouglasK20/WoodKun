@@ -41,6 +41,10 @@ export function useSaveCustomer() {
     onSuccess: (saved) => {
       // Já deixa o registro salvo no cache: ao virar a tela de edição, ela abre sem "carregando"
       queryClient.setQueryData(customerKeys.detail(saved.id), saved)
+      // Projetos e orçamentos mostram o nome do cliente
+      queryClient.invalidateQueries({ queryKey: ["projects"] })
+      queryClient.invalidateQueries({ queryKey: ["quotes"] })
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] })
       return queryClient.invalidateQueries({ queryKey: customerKeys.all })
     },
   })

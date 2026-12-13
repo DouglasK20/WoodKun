@@ -50,6 +50,20 @@
       "when": 1793579039912,
       "tag": "0006_quote_status_history",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1794178980891,
+      "tag": "0007_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1794178987445,
+      "tag": "0008_quotes_drop_customer",
+      "breakpoints": true
     }
   ]
 }

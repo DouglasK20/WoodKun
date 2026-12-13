@@ -1,7 +1,7 @@
 // Popula o banco com dados de exemplo. Rodar com: npm run db:seed
 import { auth } from "@/services/auth"
 import { db } from "./index"
-import { customers, materials, productMaterials, products, quoteItems, quotes, quoteStatusHistory, users, type NewMaterial } from "./schema"
+import { customers, materials, productMaterials, products, projects, quoteItems, quotes, quoteStatusHistory, users, type NewMaterial } from "./schema"
 
 const sampleMaterials: NewMaterial[] = [
   { name: "Chapa MDF Branco TX 15mm", description: "Chapa 2,75 x 1,85 m, dupla face", measurementUnit: "M2", unitPrice: 72.9 },
@@ -111,10 +111,20 @@ async function main() {
     const allMaterials = new Map((await db.select().from(materials)).map((m) => [m.name, m]))
     const allProducts = new Map((await db.select().from(products)).map((p) => [p.name, p]))
 
+    // Todo orçamento pertence a um projeto (que guarda o cliente)
+    const [{ id: apartmentId }] = await db
+      .insert(projects)
+      .values({ customerId: customerIds.get("Mariana Souza")!, name: "Apartamento da Mariana" })
+      .$returningId()
+    const [{ id: bakeryId }] = await db
+      .insert(projects)
+      .values({ customerId: customerIds.get("Padaria Pão Dourado")!, name: "Reforma da loja" })
+      .$returningId()
+
     // Preços fixos de exemplo: no orçamento o valor é uma cópia do momento, não o preço atual
     const [{ id: homeOfficeId }] = await db
       .insert(quotes)
-      .values({ customerId: customerIds.get("Mariana Souza")!, title: "Home office", status: "sent", discount: 50, validUntil: "2026-11-30" })
+      .values({ projectId: apartmentId, title: "Home office", status: "sent", discount: 50, validUntil: "2026-11-30" })
       .$returningId()
     await db.insert(quoteItems).values([
       { quoteId: homeOfficeId, type: "PRODUCT", productId: allProducts.get("Escrivaninha 1,20m")!.id, description: "Escrivaninha 1,20m", measurementUnit: "UN", quantity: 1, unitPrice: 385.87 },
@@ -125,7 +135,7 @@ async function main() {
     const counterEdge = allMaterials.get("Fita de borda PVC Branca 22mm")!
     const [{ id: counterId }] = await db
       .insert(quotes)
-      .values({ customerId: customerIds.get("Padaria Pão Dourado")!, title: "Balcão de atendimento", status: "draft" })
+      .values({ projectId: bakeryId, title: "Balcão de atendimento", status: "draft" })
       .$returningId()
     await db.insert(quoteItems).values([
       { quoteId: counterId, type: "MATERIAL", materialId: counterMdf.id, description: counterMdf.name, measurementUnit: counterMdf.measurementUnit, quantity: 4.5, unitPrice: counterMdf.unitPrice },
@@ -135,7 +145,7 @@ async function main() {
       { quoteId: homeOfficeId, status: "sent" },
       { quoteId: counterId, status: "draft" },
     ])
-    console.log("2 orçamentos inseridos")
+    console.log("2 projetos e 2 orçamentos inseridos")
   } else {
     console.log("quotes já possui registros, pulando")
   }
