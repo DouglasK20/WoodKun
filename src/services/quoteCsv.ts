@@ -50,13 +50,17 @@ export function buildQuoteCsv(quote: QuoteDetail) {
   return "﻿" + lines.join("\r\n") + "\r\n"
 }
 
-// "Home office" → "orcamento-1-home-office"
-export function quoteFileName(quote: QuoteDetail) {
-  const slug = quote.title
+// ("orcamento", 1, "Home office") → "orcamento-1-home-office" (sem acentos nem espaços, seguro para nome de arquivo)
+export function exportFileName(prefix: string, id: number, name: string) {
+  const slug = name
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
-  return `orcamento-${quote.id}${slug ? `-${slug}` : ""}`
+  return `${prefix}-${id}${slug ? `-${slug}` : ""}`
+}
+
+export function quoteFileName(quote: QuoteDetail) {
+  return exportFileName("orcamento", quote.id, quote.title)
 }

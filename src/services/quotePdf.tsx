@@ -1,10 +1,13 @@
-// Gera o PDF de um orçamento com @react-pdf/renderer (componentes React que viram PDF, só no servidor)
+// Gera os PDFs de orçamento e de projeto (proposta com vários ambientes) com @react-pdf/renderer
+// (componentes React que viram PDF, só no servidor)
 import path from "node:path"
 import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer"
 import sharp from "sharp"
 import { MEASUREMENT_UNIT_SHORT } from "@/db/constants"
 import type { CompanySettings, Customer } from "@/db/schema"
 import { formatAddress, formatCurrency, formatDate } from "@/utils/format"
+import { roundMoney } from "@/utils/pricing"
+import type { ProjectDetail } from "./projectService"
 import type { QuoteDetail } from "./quoteService"
 import { readImageByUrl } from "./uploadService"
 
@@ -36,17 +39,21 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
   brand: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingRight: 16 },
   brandText: { flex: 1 },
-  quoteInfo: { flexShrink: 0 },
+  documentInfo: { flexShrink: 0 },
   brandName: { fontSize: 16, fontFamily: "Helvetica-Bold", color: colors.primary },
   brandDetail: { fontSize: 8, color: colors.muted, marginTop: 1 },
-  quoteNumber: { fontSize: 14, fontFamily: "Helvetica-Bold", textAlign: "right" },
+  documentNumber: { fontSize: 14, fontFamily: "Helvetica-Bold", textAlign: "right" },
   muted: { color: colors.muted },
   right: { textAlign: "right" },
+  bold: { fontFamily: "Helvetica-Bold" },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 16 },
   sectionTitle: { fontSize: 8, color: colors.muted, textTransform: "uppercase", marginBottom: 4 },
+  parties: { flexDirection: "row", gap: 24 },
+  party: { flex: 1 },
   customerName: { fontSize: 12, fontFamily: "Helvetica-Bold", marginBottom: 2 },
   title: { fontSize: 14, fontFamily: "Helvetica-Bold", marginTop: 16, marginBottom: 10 },
-  projectName: { marginTop: -8, marginBottom: 10 },
+  subtitle: { marginTop: -8, marginBottom: 10 },
+  roomTitle: { fontSize: 12, fontFamily: "Helvetica-Bold", marginTop: 24, marginBottom: 8 },
   tableHeader: {
     flexDirection: "row",
     backgroundColor: colors.headerBackground,
@@ -67,6 +74,9 @@ const styles = StyleSheet.create({
   colUnit: { flex: 0.8, paddingLeft: 6 },
   colPrice: { flex: 1.6, textAlign: "right" },
   colSubtotal: { flex: 1.6, textAlign: "right" },
+  colRoom: { flex: 5, paddingRight: 8 },
+  colItemCount: { flex: 1.2, textAlign: "right" },
+  colRoomTotal: { flex: 2, textAlign: "right" },
   itemType: { fontSize: 8, color: colors.muted, marginTop: 1 },
   totals: { marginTop: 12, marginLeft: "auto", width: 220 },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
@@ -79,9 +89,17 @@ const styles = StyleSheet.create({
     paddingTop: 6,
   },
   grandTotalValue: { fontSize: 14, fontFamily: "Helvetica-Bold", color: colors.primary },
+  projectTotal: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    backgroundColor: colors.headerBackground,
+  },
   notes: { marginTop: 24 },
+  roomNotes: { marginTop: 12 },
   term: { marginBottom: 2 },
-  termLabel: { fontFamily: "Helvetica-Bold" },
   footer: {
     position: "absolute",
     bottom: 24,
@@ -99,6 +117,7 @@ type AddressAndContact = Pick<
   Customer,
   "document" | "phone" | "email" | "zipCode" | "street" | "number" | "complement" | "neighborhood" | "city" | "state"
 >
+type Address = Parameters<typeof formatAddress>[0]
 
 function formatContact(entity: AddressAndContact) {
   return [entity.document, entity.phone, entity.email].filter(Boolean).join(" · ")
@@ -117,6 +136,167 @@ function logoSize(ratio: number) {
     : { width: LOGO_MAX_HEIGHT * ratio, height: LOGO_MAX_HEIGHT }
 }
 
+type Terms = { paymentTerms: string | null; deliveryTerms: string | null }
+
+// ---------- Partes comuns aos dois documentos ----------
+
+type HeaderProps = {
+  company: CompanySettings | null
+  logo: Logo
+  // "Orçamento #12" / "Proposta #3"
+  documentLabel: string
+  issuedAt: string
+  validUntil: string | null
+}
+
+// Logo e dados da marcenaria à esquerda; número, data de emissão e validade à direita
+function Header({ company, logo, documentLabel, issuedAt, validUntil }: HeaderProps) {
+  return (
+    <>
+      <View style={styles.header}>
+        <View style={styles.brand}>
+          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf não é <img> e não aceita alt */}
+          <Image src={logo.src} style={logoSize(logo.ratio)} />
+          {company ? (
+            <View style={styles.brandText}>
+              <Text style={styles.brandName}>{company.name}</Text>
+              {formatContact(company) && <Text style={styles.brandDetail}>{formatContact(company)}</Text>}
+              {formatAddress(company) && <Text style={styles.brandDetail}>{formatAddress(company)}</Text>}
+            </View>
+          ) : (
+            <Text style={styles.brandName}>WoodKun</Text>
+          )}
+        </View>
+        <View style={styles.documentInfo}>
+          <Text style={styles.documentNumber}>{documentLabel}</Text>
+          <Text style={[styles.muted, styles.right]}>Emitido em {formatDate(issuedAt)}</Text>
+          {validUntil && <Text style={[styles.muted, styles.right]}>Válido até {formatDate(validUntil)}</Text>}
+        </View>
+      </View>
+      <View style={styles.divider} />
+    </>
+  )
+}
+
+// Cliente e, ao lado, o local da obra (só quando foi preenchido e é diferente do endereço do cliente)
+function Parties({ customer, site }: { customer: Customer; site: Address }) {
+  const contact = formatContact(customer)
+  const address = formatAddress(customer)
+  const siteAddress = formatAddress(site)
+
+  return (
+    <View style={styles.parties}>
+      <View style={styles.party}>
+        <Text style={styles.sectionTitle}>Cliente</Text>
+        <Text style={styles.customerName}>{customer.name}</Text>
+        {contact && <Text style={styles.muted}>{contact}</Text>}
+        {address && <Text style={styles.muted}>{address}</Text>}
+      </View>
+      {siteAddress && siteAddress !== address && (
+        <View style={styles.party}>
+          <Text style={styles.sectionTitle}>Local da obra</Text>
+          <Text style={styles.muted}>{siteAddress}</Text>
+        </View>
+      )}
+    </View>
+  )
+}
+
+function ItemsTable({ items }: { items: QuoteDetail["items"] }) {
+  return (
+    <>
+      {/* minPresenceAhead: o cabeçalho não fica sozinho no pé da página, longe da primeira linha */}
+      <View style={styles.tableHeader} wrap={false} minPresenceAhead={40}>
+        <Text style={styles.colDescription}>Descrição</Text>
+        <Text style={styles.colQuantity}>Qtd.</Text>
+        <Text style={styles.colUnit}>Un.</Text>
+        <Text style={styles.colPrice}>Valor unit.</Text>
+        <Text style={styles.colSubtotal}>Subtotal</Text>
+      </View>
+      {items.map((item, index) => (
+        // wrap={false}: uma linha da tabela nunca é cortada entre duas páginas
+        <View key={index} style={styles.tableRow} wrap={false}>
+          <View style={styles.colDescription}>
+            <Text>{item.description}</Text>
+            <Text style={styles.itemType}>{item.type === "PRODUCT" ? "Produto" : "Material"}</Text>
+          </View>
+          <Text style={styles.colQuantity}>{quantityFormat.format(item.quantity)}</Text>
+          <Text style={styles.colUnit}>{MEASUREMENT_UNIT_SHORT[item.measurementUnit]}</Text>
+          <Text style={styles.colPrice}>{formatCurrency(item.unitPrice)}</Text>
+          <Text style={styles.colSubtotal}>{formatCurrency(item.quantity * item.unitPrice)}</Text>
+        </View>
+      ))}
+    </>
+  )
+}
+
+// Subtotal, desconto (se houver) e total de um orçamento
+function Totals({ quote, totalLabel = "Total" }: { quote: QuoteDetail; totalLabel?: string }) {
+  return (
+    <View style={styles.totals} wrap={false}>
+      <View style={styles.totalRow}>
+        <Text style={styles.muted}>Subtotal</Text>
+        <Text>{formatCurrency(quote.subtotal)}</Text>
+      </View>
+      {quote.discount > 0 && (
+        <View style={styles.totalRow}>
+          <Text style={styles.muted}>Desconto</Text>
+          <Text>- {formatCurrency(quote.discount)}</Text>
+        </View>
+      )}
+      <View style={styles.grandTotal}>
+        <Text style={styles.bold}>{totalLabel}</Text>
+        <Text style={styles.grandTotalValue}>{formatCurrency(quote.total)}</Text>
+      </View>
+    </View>
+  )
+}
+
+function TermsBlock({ terms, title = "Condições", style = styles.notes }: { terms: Terms; title?: string; style?: typeof styles.notes }) {
+  if (!terms.paymentTerms && !terms.deliveryTerms) return null
+  return (
+    <View style={style} wrap={false}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {terms.paymentTerms && (
+        <Text style={styles.term}>
+          <Text style={styles.bold}>Pagamento: </Text>
+          {terms.paymentTerms}
+        </Text>
+      )}
+      {terms.deliveryTerms && (
+        <Text style={styles.term}>
+          <Text style={styles.bold}>Prazo de entrega: </Text>
+          {terms.deliveryTerms}
+        </Text>
+      )}
+    </View>
+  )
+}
+
+type NotesBlockProps = { notes: string | null; title?: string; style?: typeof styles.notes }
+
+function NotesBlock({ notes, title = "Observações", style = styles.notes }: NotesBlockProps) {
+  if (!notes) return null
+  return (
+    <View style={style} wrap={false}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text>{notes}</Text>
+    </View>
+  )
+}
+
+// fixed: repete em todas as páginas
+function Footer({ label }: { label: string }) {
+  return (
+    <View style={styles.footer} fixed>
+      <Text>{label}</Text>
+      <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
+    </View>
+  )
+}
+
+// ---------- PDF do orçamento ----------
+
 type QuoteDocumentProps = {
   quote: QuoteDetail
   customer: Customer
@@ -125,114 +305,111 @@ type QuoteDocumentProps = {
 }
 
 function QuoteDocument({ quote, customer, company, logo }: QuoteDocumentProps) {
-  const contact = formatContact(customer)
-  const address = formatAddress(customer)
-
   return (
     <Document title={`Orçamento #${quote.id} - ${quote.title}`} author="WoodKun">
       <Page size="A4" style={styles.page}>
-        <View style={styles.header}>
-          <View style={styles.brand}>
-            {/* eslint-disable-next-line jsx-a11y/alt-text -- Image do react-pdf não é <img> e não aceita alt */}
-            <Image src={logo.src} style={logoSize(logo.ratio)} />
-            {company ? (
-              <View style={styles.brandText}>
-                <Text style={styles.brandName}>{company.name}</Text>
-                {formatContact(company) && <Text style={styles.brandDetail}>{formatContact(company)}</Text>}
-                {formatAddress(company) && <Text style={styles.brandDetail}>{formatAddress(company)}</Text>}
-              </View>
-            ) : (
-              <Text style={styles.brandName}>WoodKun</Text>
-            )}
-          </View>
-          <View style={styles.quoteInfo}>
-            <Text style={styles.quoteNumber}>Orçamento #{quote.id}</Text>
-            <Text style={[styles.muted, styles.right]}>Emitido em {formatDate(quote.createdAt.toISOString())}</Text>
-            {quote.validUntil && (
-              <Text style={[styles.muted, styles.right]}>Válido até {formatDate(quote.validUntil)}</Text>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <Text style={styles.sectionTitle}>Cliente</Text>
-        <Text style={styles.customerName}>{customer.name}</Text>
-        {contact && <Text style={styles.muted}>{contact}</Text>}
-        {address && <Text style={styles.muted}>{address}</Text>}
+        <Header
+          company={company}
+          logo={logo}
+          documentLabel={`Orçamento #${quote.id}`}
+          issuedAt={quote.createdAt.toISOString()}
+          validUntil={quote.validUntil}
+        />
+        <Parties customer={customer} site={quote.projectAddress} />
 
         <Text style={styles.title}>{quote.title}</Text>
         {/* Projeto ao qual o ambiente pertence. Os projetos criados a partir de orçamentos antigos têm o mesmo nome do título */}
-        {quote.projectName !== quote.title && <Text style={[styles.muted, styles.projectName]}>Projeto: {quote.projectName}</Text>}
+        {quote.projectName !== quote.title && <Text style={[styles.muted, styles.subtitle]}>Projeto: {quote.projectName}</Text>}
 
-        <View style={styles.tableHeader}>
-          <Text style={styles.colDescription}>Descrição</Text>
-          <Text style={styles.colQuantity}>Qtd.</Text>
-          <Text style={styles.colUnit}>Un.</Text>
-          <Text style={styles.colPrice}>Valor unit.</Text>
-          <Text style={styles.colSubtotal}>Subtotal</Text>
+        <ItemsTable items={quote.items} />
+        <Totals quote={quote} />
+        <TermsBlock terms={quote} />
+        <NotesBlock notes={quote.notes} />
+        <Footer label="Orçamento gerado pelo WoodKun" />
+      </Page>
+    </Document>
+  )
+}
+
+// ---------- PDF do projeto (proposta com os ambientes escolhidos) ----------
+
+type ProjectDocumentProps = {
+  project: ProjectDetail
+  // Orçamentos que entram na proposta, na ordem do projeto
+  quotes: QuoteDetail[]
+  customer: Customer
+  company: CompanySettings | null
+  logo: Logo
+}
+
+// Mesmas condições em todos os ambientes? Então aparecem uma vez só, no fim; senão, cada ambiente mostra as suas
+function sharedTerms(quotes: QuoteDetail[]): Terms | null {
+  const [first] = quotes
+  const same = quotes.every((quote) => quote.paymentTerms === first.paymentTerms && quote.deliveryTerms === first.deliveryTerms)
+  return same ? { paymentTerms: first.paymentTerms, deliveryTerms: first.deliveryTerms } : null
+}
+
+function ProjectDocument({ project, quotes, customer, company, logo }: ProjectDocumentProps) {
+  const total = roundMoney(quotes.reduce((sum, quote) => sum + quote.total, 0))
+  // A proposta vale até a validade mais próxima entre os ambientes
+  const validUntil = quotes.flatMap((quote) => (quote.validUntil ? [quote.validUntil] : [])).sort()[0] ?? null
+  const terms = sharedTerms(quotes)
+
+  return (
+    <Document title={`Proposta - ${project.name}`} author="WoodKun">
+      <Page size="A4" style={styles.page}>
+        <Header
+          company={company}
+          logo={logo}
+          documentLabel={`Proposta #${project.id}`}
+          issuedAt={new Date().toISOString()}
+          validUntil={validUntil}
+        />
+        <Parties customer={customer} site={project} />
+
+        <Text style={styles.title}>{project.name}</Text>
+        <Text style={[styles.muted, styles.subtitle]}>
+          {quotes.length} {quotes.length === 1 ? "ambiente" : "ambientes"}
+        </Text>
+
+        {/* Resumo: um ambiente por linha e o total geral */}
+        <View style={styles.tableHeader} wrap={false}>
+          <Text style={styles.colRoom}>Ambiente</Text>
+          <Text style={styles.colItemCount}>Itens</Text>
+          <Text style={styles.colRoomTotal}>Valor</Text>
         </View>
-        {quote.items.map((item, index) => (
-          // wrap={false}: uma linha da tabela nunca é cortada entre duas páginas
-          <View key={index} style={styles.tableRow} wrap={false}>
-            <View style={styles.colDescription}>
-              <Text>{item.description}</Text>
-              <Text style={styles.itemType}>{item.type === "PRODUCT" ? "Produto" : "Material"}</Text>
-            </View>
-            <Text style={styles.colQuantity}>{quantityFormat.format(item.quantity)}</Text>
-            <Text style={styles.colUnit}>{MEASUREMENT_UNIT_SHORT[item.measurementUnit]}</Text>
-            <Text style={styles.colPrice}>{formatCurrency(item.unitPrice)}</Text>
-            <Text style={styles.colSubtotal}>{formatCurrency(item.quantity * item.unitPrice)}</Text>
+        {quotes.map((quote, index) => (
+          <View key={quote.id} style={styles.tableRow} wrap={false}>
+            <Text style={styles.colRoom}>
+              {index + 1}. {quote.title}
+            </Text>
+            <Text style={styles.colItemCount}>{quote.items.length}</Text>
+            <Text style={styles.colRoomTotal}>{formatCurrency(quote.total)}</Text>
+          </View>
+        ))}
+        <View style={styles.projectTotal} wrap={false}>
+          <Text style={styles.bold}>Total da proposta</Text>
+          <Text style={styles.grandTotalValue}>{formatCurrency(total)}</Text>
+        </View>
+
+        {/* Detalhe de cada ambiente: itens, totais e, se forem diferentes entre os ambientes, as condições */}
+        {quotes.map((quote, index) => (
+          <View key={quote.id}>
+            {/* minPresenceAhead: o título não fica sozinho no pé da página, separado da tabela */}
+            <Text style={styles.roomTitle} minPresenceAhead={80}>
+              {index + 1}. {quote.title}
+            </Text>
+            <ItemsTable items={quote.items} />
+            <Totals quote={quote} totalLabel="Total do ambiente" />
+            {/* Com o nome do ambiente: se o bloco cair na página seguinte, ainda dá para saber de qual ambiente é */}
+            {!terms && <TermsBlock terms={quote} title={`Condições · ${quote.title}`} style={styles.roomNotes} />}
+            <NotesBlock notes={quote.notes} title={`Observações · ${quote.title}`} style={styles.roomNotes} />
           </View>
         ))}
 
-        <View style={styles.totals} wrap={false}>
-          <View style={styles.totalRow}>
-            <Text style={styles.muted}>Subtotal</Text>
-            <Text>{formatCurrency(quote.subtotal)}</Text>
-          </View>
-          {quote.discount > 0 && (
-            <View style={styles.totalRow}>
-              <Text style={styles.muted}>Desconto</Text>
-              <Text>- {formatCurrency(quote.discount)}</Text>
-            </View>
-          )}
-          <View style={styles.grandTotal}>
-            <Text style={{ fontFamily: "Helvetica-Bold" }}>Total</Text>
-            <Text style={styles.grandTotalValue}>{formatCurrency(quote.total)}</Text>
-          </View>
-        </View>
-
-        {(quote.paymentTerms || quote.deliveryTerms) && (
-          <View style={styles.notes} wrap={false}>
-            <Text style={styles.sectionTitle}>Condições</Text>
-            {quote.paymentTerms && (
-              <Text style={styles.term}>
-                <Text style={styles.termLabel}>Pagamento: </Text>
-                {quote.paymentTerms}
-              </Text>
-            )}
-            {quote.deliveryTerms && (
-              <Text style={styles.term}>
-                <Text style={styles.termLabel}>Prazo de entrega: </Text>
-                {quote.deliveryTerms}
-              </Text>
-            )}
-          </View>
-        )}
-
-        {quote.notes && (
-          <View style={styles.notes} wrap={false}>
-            <Text style={styles.sectionTitle}>Observações</Text>
-            <Text>{quote.notes}</Text>
-          </View>
-        )}
-
-        {/* fixed: repete em todas as páginas */}
-        <View style={styles.footer} fixed>
-          <Text>Orçamento gerado pelo WoodKun</Text>
-          <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
-        </View>
+        {terms && <TermsBlock terms={terms} />}
+        {/* As observações do projeto não saem: são anotações internas (contato na obra, combinados) */}
+        <Footer label="Proposta gerada pelo WoodKun" />
       </Page>
     </Document>
   )
@@ -260,4 +437,14 @@ async function loadLogo(logoUrl: string | null | undefined): Promise<Logo> {
 export async function renderQuotePdf(quote: QuoteDetail, customer: Customer, company: CompanySettings | null) {
   const logo = await loadLogo(company?.logoUrl)
   return renderToBuffer(<QuoteDocument quote={quote} customer={customer} company={company} logo={logo} />)
+}
+
+export async function renderProjectPdf(
+  project: ProjectDetail,
+  quotes: QuoteDetail[],
+  customer: Customer,
+  company: CompanySettings | null
+) {
+  const logo = await loadLogo(company?.logoUrl)
+  return renderToBuffer(<ProjectDocument project={project} quotes={quotes} customer={customer} company={company} logo={logo} />)
 }

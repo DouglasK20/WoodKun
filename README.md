@@ -22,6 +22,7 @@ O WoodKun ajuda a montar orçamentos de móveis planejados a partir dos materiai
 | Início: painel (orçado e aprovado no mês, aguardando resposta, taxa de aprovação, gráfico mensal, orçamentos vencendo) | ✅ Pronto |
 | Orçamentos: listagem com busca e filtro por status, histórico de mudanças de status | ✅ Pronto |
 | Exportação de orçamentos em PDF e CSV | ✅ Pronto |
+| Proposta do projeto em PDF (ambientes escolhidos, resumo e total geral) | ✅ Pronto |
 | Imagens de materiais e produtos | ✅ Pronto |
 | Configurações da empresa (dados e logo no cabeçalho do PDF, condições padrão do orçamento) | ✅ Pronto |
 | Login, usuários e papéis (Administrador, Compras, Vendas) | ✅ Pronto |
@@ -115,7 +116,7 @@ Cada entidade segue o mesmo padrão. Exemplo com materiais:
 | `PUT` | `/api/materials/:id` | `200` com o material atualizado, `400` ou `404` |
 | `DELETE` | `/api/materials/:id` | `204`, `404`, ou `409` se o material estiver em uso |
 
-Orçamentos também podem ser exportados: `GET /api/quotes/:id/pdf` (abre o PDF no navegador) e `GET /api/quotes/:id/csv` (baixa uma planilha que abre direto no Excel).
+Orçamentos também podem ser exportados: `GET /api/quotes/:id/pdf` (abre o PDF no navegador) e `GET /api/quotes/:id/csv` (baixa uma planilha que abre direto no Excel). Um projeto gera uma proposta única com os orçamentos escolhidos: `GET /api/projects/:id/pdf?quotes=1,2`.
 
 ## Usuários e permissões
 

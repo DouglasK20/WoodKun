@@ -169,6 +169,8 @@ materiais/
 ## Exportação (PDF e CSV)
 
 - Gerada no servidor: `src/services/quotePdf.tsx` (`@react-pdf/renderer`) e `src/services/quoteCsv.ts`, servidos por `/api/quotes/:id/pdf` (`Content-Disposition: inline`) e `/api/quotes/:id/csv` (`attachment`). Na tela, são links `<a href>` comuns (não `fetch`).
+- **PDF do projeto (proposta)**: `/api/projects/:id/pdf?quotes=1,2` (`renderProjectPdf`), com resumo dos ambientes, total da proposta e o detalhe de cada orçamento. Sem `?quotes=` entram todos menos os recusados; ids de outros projetos são ignorados (400 se não sobrar nenhum). Validade = a mais próxima entre os ambientes; condições iguais em todos saem uma vez no fim, senão por ambiente. As observações do **projeto** não saem no PDF (são internas); as do orçamento saem. Na tela do projeto, os orçamentos são marcados com `Checkbox` (recusados começam desmarcados).
+- Os dois PDFs mostram "Local da obra" (endereço do projeto) ao lado do cliente quando ele é preenchido e diferente do endereço do cliente. As partes comuns (`Header`, `Parties`, `ItemsTable`, `Totals`, `TermsBlock`…) ficam em `quotePdf.tsx`; nome de arquivo com `exportFileName`.
 - CSV no padrão do Excel pt-BR: separador `;`, decimal com vírgula, BOM UTF-8 no início e campos com `;`, aspas ou quebra de linha entre aspas.
 - PDF: cores em hexadecimal (o PDF não lê as variáveis CSS), logo reduzido em `public/assets/Logotipo-WoodKun-pdf.png` (não usar os PNGs originais, que têm ~1,5 MB) e hifenização desligada.
 

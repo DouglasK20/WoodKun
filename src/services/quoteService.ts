@@ -51,6 +51,16 @@ export async function getQuote(id: number) {
     .select({
       ...getTableColumns(quotes),
       projectName: projects.name,
+      // Endereço da obra (do projeto): sai no PDF como "Local da obra"
+      projectAddress: {
+        zipCode: projects.zipCode,
+        street: projects.street,
+        number: projects.number,
+        complement: projects.complement,
+        neighborhood: projects.neighborhood,
+        city: projects.city,
+        state: projects.state,
+      },
       customerId: projects.customerId,
       customerName: customers.name,
     })
