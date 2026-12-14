@@ -4,6 +4,7 @@ import { db } from "@/db"
 import { customers, materials, products, projects, quoteItems, quotes, quoteStatusHistory } from "@/db/schema"
 import type { QuoteInput } from "@/schemas/quote"
 import { addDays, format } from "date-fns"
+import { copyTitle } from "@/utils/copyTitle"
 import { calculateItemsTotal, calculateQuoteTotal, roundMoney } from "@/utils/pricing"
 import { getCompany } from "./companyService"
 
@@ -205,20 +206,6 @@ export async function updateQuote(id: number, input: QuoteInput, actor: Actor) {
   })
 
   return { quote: (await getQuote(id))! }
-}
-
-// "Quarto" → "Quarto (cópia)"; se já existir no projeto, "Quarto (cópia 2)", "(cópia 3)"…
-// Duplicar uma cópia não empilha sufixos: "Quarto (cópia)" também vira "Quarto (cópia 2)"
-const COPY_SUFFIX = / \(cópia(?: \d+)?\)$/
-
-function copyTitle(title: string, takenTitles: Set<string>) {
-  const base = title.replace(COPY_SUFFIX, "")
-  for (let n = 1; ; n++) {
-    const suffix = n === 1 ? " (cópia)" : ` (cópia ${n})`
-    // O título tem no máximo 255 caracteres: corta a base para o sufixo caber
-    const candidate = base.slice(0, 255 - suffix.length) + suffix
-    if (!takenTitles.has(candidate)) return candidate
-  }
 }
 
 // Cria um orçamento novo no mesmo projeto, com os mesmos itens (e preços), desconto, condições e observações.

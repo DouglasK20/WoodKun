@@ -39,8 +39,9 @@ export const quoteSchema = z
     status: z.enum(QUOTE_STATUSES, { error: "Status inválido" }),
     discount: z.number({ error: "Informe o desconto (ou 0)" }).min(0, "O desconto não pode ser negativo"),
     // "" quando vazio; senão AAAA-MM-DD (formato que o DatePicker entrega)
-    // Num z.union a mensagem de erro é a da própria união, não a das opções
-    validUntil: z.union([z.literal(""), z.iso.date()], { error: "Data inválida" }),
+    // A mensagem vai nas duas: o zod usa a da união quando o tipo nem é texto, mas a do z.iso.date
+    // quando é um texto fora do formato (ex.: "31/12/2026")
+    validUntil: z.union([z.literal(""), z.iso.date({ error: "Data inválida" })], { error: "Data inválida" }),
     notes: z.string().trim().max(2000, "Máximo de 2000 caracteres"),
     ...termsFields,
     items: z.array(quoteItemSchema).min(1, "Adicione pelo menos um item"),

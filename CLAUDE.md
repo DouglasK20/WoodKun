@@ -12,6 +12,8 @@ Sistema de orçamentos para marcenaria. Next.js 15 (App Router) + React 19, Tail
 - `npm run db:migrate` — aplica as migrations
 - `npm run db:seed` — insere dados de exemplo (só em tabelas vazias)
 - `npm run db:studio` — interface para ver o banco
+- `npm test` — testes unitários (Vitest); `npm run test:watch` fica rodando a cada alteração
+- `npm run test:e2e` — testes e2e (Playwright), num banco e servidor próprios; `npm run test:e2e:ui` abre a interface do Playwright
 
 ## Servidor de desenvolvimento
 
@@ -20,6 +22,24 @@ Sistema de orçamentos para marcenaria. Next.js 15 (App Router) + React 19, Tail
 - O Turbopack às vezes não percebe uma alteração (já aconteceu com `layout.tsx` e `globals.css`): se o HTML/CSS servido não tiver a mudança, nem com `touch` no arquivo, reinicie o `next dev`.
 - **Dados de teste**: o banco e a pasta `storage/uploads` são os mesmos que o usuário usa. Ao testar, crie registros identificáveis (prefixo `TESTE`) e limpe **só eles** (`where name like 'TESTE%'`, ids/arquivos específicos). Nunca `delete from <tabela>` sem filtro, `truncate` ou apagar a pasta de uploads inteira; antes de mexer numa tabela de uma linha só (`company_settings`), confira o conteúdo e restaure o valor original.
 - O shell é zsh: variáveis sem aspas **não** são divididas em várias palavras (`J="-b arquivo"; curl $J` passa um argumento só). Em scripts de teste, passe cada argumento separado e entre aspas.
+
+## Testes
+
+Os testes ficam numa pasta `__tests__` **ao lado do código que testam**, uma por módulo; o tipo de teste é dado pelo final do nome:
+
+| Tipo | Ferramenta | Nome | Exemplo |
+|---|---|---|---|
+| Unitário | Vitest | `*.test.ts(x)` | `src/utils/__tests__/pricing.test.ts`, `src/schemas/__tests__/quote.test.ts` |
+| E2E | Playwright | `*.e2e.ts` | `src/app/(modules)/orcamentos/__tests__/orcamentos.e2e.ts` |
+
+- Um arquivo de teste por arquivo testado (unitário: mesmo nome, `pricing.ts` → `pricing.test.ts`) ou por tela (e2e: nome do módulo). Importe o código testado por caminho relativo (`../pricing`).
+- `describe`/`it`/`test` e mensagens em **português**, descrevendo a regra (`"não deixa o desconto passar do subtotal"`).
+- **Unitários** testam lógica pura (utils, schemas, constants). Sem banco, sem rede: se a lógica estiver dentro de um service que acessa o banco, extraia para uma função pura em `src/utils` (ex.: `copyTitle`). Rodam no fuso de Brasília (`vitest.config.mts`).
+- **E2E** testam o fluxo na tela, com tudo de verdade (API, banco, login). A infraestrutura fica em `e2e/` (importada como `@e2e/...`):
+  - `e2e/global.setup.ts` roda antes de tudo: cria/zera o banco `woodkun_e2e` (mesmo MySQL do `.env`; `E2E_DATABASE_URL` substitui), aplica as migrations, cria o administrador (`E2E_ADMIN`) e salva a sessão. Os testes já começam logados; para testar deslogado, `test.use({ storageState: { cookies: [], origins: [] } })`.
+  - O Playwright sobe um servidor próprio na porta **3100**, com pasta de build `.next-e2e` e uploads em `storage/uploads-e2e`: dá para rodar com o `next dev` aberto, e os testes nunca tocam nos dados de desenvolvimento.
+  - Crie os dados que o teste precisa pela API (`e2e/api.ts`: `createCustomer`, `createMaterial`, `createQuote`…) e use a tela só para o que está sendo verificado. Nomes únicos por teste (ex.: "Cliente E2E Duplicar"), porque o banco é zerado só no início da execução, não entre testes.
+  - Localize elementos como o usuário vê: `getByRole`, `getByLabel` (com `exact: true` quando o rótulo é parte de outro, ex.: "Senha" × "Mostrar senha"), `getByText`. Nada de classes CSS.
 
 ## Idioma
 

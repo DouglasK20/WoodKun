@@ -4,7 +4,8 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 
 // Fora de public/: o Next só serve em produção o que estava em public/ na hora do build
-const UPLOAD_DIR = path.join(process.cwd(), "storage/uploads")
+// UPLOAD_DIR: os testes e2e usam outra pasta, para não misturar com as imagens de verdade
+const UPLOAD_DIR = path.join(process.cwd(), process.env.UPLOAD_DIR || "storage/uploads")
 export const UPLOAD_URL_PREFIX = "/api/uploads/"
 export const MAX_UPLOAD_SIZE = 5 * 1024 * 1024 // 5 MB
 
