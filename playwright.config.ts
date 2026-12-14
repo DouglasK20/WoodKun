@@ -15,6 +15,10 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
   outputDir: "test-results",
 
+  // No CI o `next dev` compila cada página na primeira visita (vários segundos numa máquina do GitHub):
+  // as verificações esperam mais por lá
+  expect: { timeout: process.env.CI ? 20_000 : 5_000 },
+
   use: {
     baseURL: E2E_BASE_URL,
     locale: "pt-BR",
