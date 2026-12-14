@@ -1,11 +1,13 @@
 // Indicadores do painel do Início, calculados a partir dos orçamentos. Usado pela API; nunca importar em componente client
 import { differenceInCalendarDays, format, parseISO, startOfDay, startOfMonth, subDays, subMonths } from "date-fns"
+import { getProjectStatus } from "@/db/constants"
 import { roundMoney } from "@/utils/pricing"
 import { listQuotes, type QuoteListItem } from "./quoteService"
 
 const MONTHS_IN_CHART = 6
 const EXPIRING_WINDOW_DAYS = 7
 const APPROVAL_RATE_WINDOW_DAYS = 90
+const PROJECTS_IN_PROGRESS_LIMIT = 5
 
 // "2026-11": chave do mês, usada para agrupar e comparar
 const monthKey = (date: Date) => format(date, "yyyy-MM")
@@ -17,7 +19,9 @@ function summarize(quotes: QuoteListItem[]) {
 // Orçado: pela data de criação. Aprovado: pela data em que foi aprovado (histórico de status), se continua aprovado
 export async function getDashboard(now = new Date()) {
   const quotes = await listQuotes()
-  const createdIn = (key: string) => quotes.filter((quote) => monthKey(quote.createdAt) === key)
+  // Versões substituídas não entram no "orçado": a versão nova já é contada (senão o valor apareceria duas vezes)
+  const createdIn = (key: string) =>
+    quotes.filter((quote) => quote.status !== "superseded" && monthKey(quote.createdAt) === key)
   const approved = quotes.filter((quote) => quote.status === "approved" && quote.approvedAt)
   const approvedIn = (key: string) => approved.filter((quote) => monthKey(quote.approvedAt!) === key)
 
@@ -63,6 +67,26 @@ export async function getDashboard(now = new Date()) {
     .filter((quote) => quote.daysLeft <= EXPIRING_WINDOW_DAYS)
     .sort((a, b) => a.daysLeft - b.daysLeft)
 
+  // Projetos com algum ambiente em aberto (rascunho ou enviado), do maior valor em aberto para o menor
+  const projectsInProgress = [...Map.groupBy(quotes, (quote) => quote.projectId).values()]
+    .map((projectQuotes) => {
+      const active = projectQuotes.filter((quote) => quote.status !== "superseded")
+      const open = active.filter((quote) => quote.status === "draft" || quote.status === "sent")
+      const [first] = projectQuotes
+      return {
+        id: first.projectId,
+        name: first.projectName,
+        customerName: first.customerName,
+        status: getProjectStatus(projectQuotes.map((quote) => quote.status)),
+        openTotal: summarize(open).total,
+        openCount: open.length,
+        approvedCount: active.filter((quote) => quote.status === "approved").length,
+        activeCount: active.length,
+      }
+    })
+    .filter((project) => project.openCount > 0)
+    .sort((a, b) => b.openTotal - a.openTotal)
+
   return {
     currentMonth,
     previousMonth,
@@ -78,6 +102,8 @@ export async function getDashboard(now = new Date()) {
     monthly,
     expiring,
     expiringWindowDays: EXPIRING_WINDOW_DAYS,
+    projectsInProgress: projectsInProgress.slice(0, PROJECTS_IN_PROGRESS_LIMIT),
+    projectsInProgressCount: projectsInProgress.length,
   }
 }
 

@@ -64,6 +64,13 @@
       "when": 1794178987445,
       "tag": "0008_quotes_drop_customer",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1797207241401,
+      "tag": "0009_quote_status_superseded",
+      "breakpoints": true
     }
   ]
 }

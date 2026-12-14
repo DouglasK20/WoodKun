@@ -1,0 +1,2 @@
+ALTER TABLE `quote_status_history` MODIFY COLUMN `status` enum('draft','sent','approved','rejected','superseded') NOT NULL;--> statement-breakpoint
+ALTER TABLE `quotes` MODIFY COLUMN `status` enum('draft','sent','approved','rejected','superseded') NOT NULL DEFAULT 'draft';

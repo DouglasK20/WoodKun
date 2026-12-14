@@ -18,7 +18,7 @@ import { Button } from "@/components/shadcn/button"
 import { Input } from "@/components/shadcn/input"
 import { Skeleton } from "@/components/shadcn/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs"
+import { KEEP_MOUNTED_TAB_CLASS, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs"
 import { Textarea } from "@/components/shadcn/textarea"
 import { MEASUREMENT_UNIT_SHORT, QUOTE_STATUSES, QUOTE_STATUS_LABEL } from "@/db/constants"
 import { useCompany, type CompanyResponse } from "@/hooks/queries/useCompany"
@@ -52,9 +52,6 @@ type QuoteTab = (typeof TABS)[number]["value"]
 const tabHasError = (tab: QuoteTab, errors: FieldErrors<QuoteInput>) =>
   TABS.find((item) => item.value === tab)!.fields.some((field) => errors[field])
 
-// Mesmo padrão das abas de Configurações e do projeto: ficam montadas (só escondidas) e aparecem com fade
-const TAB_CONTENT_CLASS =
-  "data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in data-[state=active]:duration-200"
 
 // Valor do Select de projeto que significa "criar um projeto novo junto com o orçamento"
 const NEW_PROJECT = "new"
@@ -122,8 +119,12 @@ export function QuoteForm({ quoteId, fromProjectId }: QuoteFormProps) {
   )
 }
 
-// Título do orçamento salvo com o caminho do projeto ("Casa da Kamile › Quarto"); o projeto é um link de volta
+// Título do orçamento salvo com o caminho do projeto ("Casa da Kamile › Quarto"); o projeto é um link de volta.
+// Projeto com o mesmo nome do orçamento (ex.: criados pela migração) mostra só o título, sem repetir
+// (o atalho para o projeto continua no ícone ao lado do campo Projeto)
 function QuoteHeader({ quote }: { quote: QuoteResponse }) {
+  if (quote.projectName === quote.title) return <h1 className="text-2xl font-bold">{quote.title}</h1>
+
   return (
     <h1 className="flex flex-wrap items-baseline gap-x-2 text-2xl font-bold">
       <Link
@@ -416,7 +417,7 @@ function QuoteFormFields({ quote, customers, projects, fromProjectId, materials,
           </TabsList>
 
           {/* forceMount: as abas ficam montadas (só escondidas), então campos e validação seguem funcionando */}
-          <TabsContent value="itens" forceMount className={TAB_CONTENT_CLASS}>
+          <TabsContent value="itens" forceMount className={KEEP_MOUNTED_TAB_CLASS}>
             <FormSection
               title="Itens"
               description="Os valores ficam congelados no orçamento: mudar o preço de um material depois não altera este orçamento."
@@ -518,7 +519,7 @@ function QuoteFormFields({ quote, customers, projects, fromProjectId, materials,
             </FormSection>
           </TabsContent>
 
-          <TabsContent value="condicoes" forceMount className={TAB_CONTENT_CLASS}>
+          <TabsContent value="condicoes" forceMount className={KEEP_MOUNTED_TAB_CLASS}>
             <FormSection
               title="Condições e observações"
               description={
@@ -540,7 +541,7 @@ function QuoteFormFields({ quote, customers, projects, fromProjectId, materials,
           </TabsContent>
 
           {quote && (
-            <TabsContent value="historico" forceMount className={TAB_CONTENT_CLASS}>
+            <TabsContent value="historico" forceMount className={KEEP_MOUNTED_TAB_CLASS}>
               <QuoteHistory history={quote.history} />
             </TabsContent>
           )}

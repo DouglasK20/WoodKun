@@ -6,6 +6,8 @@ const STATUS_CLASSES: Record<QuoteStatus, string> = {
   sent: "bg-info/10 text-info",
   approved: "bg-success/10 text-success",
   rejected: "bg-destructive/10 text-destructive",
+  // Versão antiga: contorno tracejado, sem preenchimento, para parecer "fora de jogo"
+  superseded: "border border-dashed border-muted-foreground/40 text-muted-foreground",
 }
 
 export function QuoteStatusBadge({ status }: { status: QuoteStatus }) {

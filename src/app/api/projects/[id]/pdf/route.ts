@@ -12,7 +12,7 @@ type RouteContext = {
 }
 
 // GET /api/projects/:id/pdf?quotes=1,2,3
-// Proposta com os orçamentos escolhidos (só os do projeto). Sem ?quotes=, entram todos menos os recusados
+// Proposta com os orçamentos escolhidos (só os do projeto). Sem ?quotes=, entram todos menos os recusados e substituídos
 export const GET = withAuth(async (request: Request, { params }: RouteContext) => {
   const id = parseId((await params).id)
   const project = id && (await getProject(id))
@@ -23,7 +23,7 @@ export const GET = withAuth(async (request: Request, { params }: RouteContext) =
   // Filtra pelos orçamentos do projeto: ids de outros projetos são ignorados (e a ordem é a do projeto)
   const selected = requestedIds
     ? project.quotes.filter((quote) => requestedIds.includes(quote.id))
-    : project.quotes.filter((quote) => quote.status !== "rejected")
+    : project.quotes.filter((quote) => quote.status !== "rejected" && quote.status !== "superseded")
   if (selected.length === 0) {
     return NextResponse.json({ error: "Escolha pelo menos um orçamento do projeto para a proposta." }, { status: 400 })
   }

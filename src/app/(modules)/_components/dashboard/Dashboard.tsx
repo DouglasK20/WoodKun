@@ -7,6 +7,7 @@ import { useDashboard } from "@/hooks/queries/useDashboard"
 import { formatCurrency } from "@/utils/format"
 import { ExpiringQuotes } from "./ExpiringQuotes"
 import { MonthlyChart } from "./MonthlyChart"
+import { ProjectsInProgress } from "./ProjectsInProgress"
 import { StatTile } from "./StatTile"
 
 const wholeCurrency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 })
@@ -18,7 +19,7 @@ function change(current: number, previous: number) {
   return previous > 0 ? (current - previous) / previous : null
 }
 
-// Painel do Início: indicadores, gráfico mensal e orçamentos perto de vencer
+// Painel do Início: indicadores, gráfico mensal, orçamentos perto de vencer e projetos em negociação
 export function Dashboard() {
   const { data, isLoading, error } = useDashboard()
 
@@ -79,6 +80,8 @@ export function Dashboard() {
         </div>
         <ExpiringQuotes quotes={data.expiring} windowDays={data.expiringWindowDays} />
       </div>
+
+      <ProjectsInProgress projects={data.projectsInProgress} totalCount={data.projectsInProgressCount} />
     </div>
   )
 }

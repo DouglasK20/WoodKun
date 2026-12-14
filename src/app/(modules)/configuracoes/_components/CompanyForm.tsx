@@ -12,11 +12,12 @@ import { ImageUpload } from "@/components/form/ImageUpload"
 import { Button } from "@/components/shadcn/button"
 import { Input } from "@/components/shadcn/input"
 import { Skeleton } from "@/components/shadcn/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs"
+import { KEEP_MOUNTED_TAB_CLASS, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs"
 import { Textarea } from "@/components/shadcn/textarea"
 import { useCompany, useSaveCompany, type CompanyResponse } from "@/hooks/queries/useCompany"
 import { companySchema, type CompanyInput } from "@/schemas/company"
 import { ApiError } from "@/utils/apiClient"
+import { cn } from "@/utils/cn"
 import { maskDocument, maskPhone, withMask } from "@/utils/masks"
 
 export function CompanyForm() {
@@ -143,7 +144,7 @@ function CompanyFormFields({ company }: { company: CompanyResponse | null }) {
           </TabsList>
 
           {/* forceMount: as abas ficam montadas (só escondidas), então campos e validação seguem funcionando */}
-          <TabsContent value="empresa" forceMount className="space-y-6 data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in data-[state=active]:duration-200">
+          <TabsContent value="empresa" forceMount className={cn("space-y-6", KEEP_MOUNTED_TAB_CLASS)}>
             <FormSection title="Dados da empresa">
               <Field label="Nome da empresa" htmlFor="name" error={errors.name?.message} className="sm:col-span-4">
                 <Input id="name" placeholder="Nome fantasia ou razão social" {...register("name")} />
@@ -174,13 +175,13 @@ function CompanyFormFields({ company }: { company: CompanyResponse | null }) {
             </FormSection>
           </TabsContent>
 
-          <TabsContent value="endereco" forceMount className="data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in data-[state=active]:duration-200">
+          <TabsContent value="endereco" forceMount className={KEEP_MOUNTED_TAB_CLASS}>
             <FormSection title="Endereço" description="Digite o CEP para preencher o endereço automaticamente.">
               <AddressFields />
             </FormSection>
           </TabsContent>
 
-          <TabsContent value="orcamentos" forceMount className="data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in data-[state=active]:duration-200">
+          <TabsContent value="orcamentos" forceMount className={KEEP_MOUNTED_TAB_CLASS}>
             <FormSection
               title="Condições padrão do orçamento"
               description="Já vêm preenchidas em todo orçamento novo e saem no PDF. Dá para alterar em cada orçamento."

@@ -24,17 +24,23 @@ function toRow(input: ProjectInput) {
   }
 }
 
-// Números do projeto a partir dos seus orçamentos. O status também é calculado, nunca salvo
+// Números do projeto a partir dos seus orçamentos. O status também é calculado, nunca salvo.
+// Versões substituídas aparecem na lista (quoteCount), mas não entram no status nem nos totais
 function summarize(projectQuotes: QuoteListItem[]) {
-  const approved = projectQuotes.filter((quote) => quote.status === "approved")
+  const active = projectQuotes.filter((quote) => quote.status !== "superseded")
+  const approved = active.filter((quote) => quote.status === "approved")
+  const open = active.filter((quote) => quote.status === "draft" || quote.status === "sent")
   const sum = (list: QuoteListItem[]) => roundMoney(list.reduce((total, quote) => total + quote.total, 0))
 
   return {
     status: getProjectStatus(projectQuotes.map((quote) => quote.status)),
     quoteCount: projectQuotes.length,
+    activeCount: active.length,
     approvedCount: approved.length,
-    quotedTotal: sum(projectQuotes),
+    quotedTotal: sum(active),
     approvedTotal: sum(approved),
+    // Em negociação (rascunho + enviado): usado no Início
+    openTotal: sum(open),
   }
 }
 

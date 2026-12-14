@@ -52,4 +52,9 @@ const TabsContent = React.forwardRef<
 ))
 TabsContent.displayName = TabsPrimitive.Content.displayName
 
+// Para <TabsContent forceMount>: a aba fica montada (só escondida, então campos e validação continuam valendo)
+// e aparece com fade. Usado nos formulários com abas (Configurações, cliente, projeto, orçamento)
+export const KEEP_MOUNTED_TAB_CLASS =
+  "data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in data-[state=active]:duration-200"
+
 export { Tabs, TabsList, TabsTrigger, TabsContent }

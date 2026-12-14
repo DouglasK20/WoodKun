@@ -16,7 +16,7 @@ import { Select } from "@/components/form/Select"
 import { Button } from "@/components/shadcn/button"
 import { Input } from "@/components/shadcn/input"
 import { Skeleton } from "@/components/shadcn/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs"
+import { KEEP_MOUNTED_TAB_CLASS, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/shadcn/tabs"
 import { Textarea } from "@/components/shadcn/textarea"
 import { useCustomers, type CustomerResponse } from "@/hooks/queries/useCustomers"
 import { useProject, useSaveProject, type ProjectResponse } from "@/hooks/queries/useProjects"
@@ -27,17 +27,16 @@ import { formatAddress, formatCurrency } from "@/utils/format"
 import { ProjectQuotes } from "./ProjectQuotes"
 import { ProjectStatusBadge } from "./ProjectStatusBadge"
 
-// Mesmo padrão das abas de Configurações: ficam montadas (só escondidas) e aparecem com fade
-const TAB_CONTENT_CLASS =
-  "data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in data-[state=active]:duration-200"
 
 type ProjectTab = "orcamentos" | "dados"
 
 type ProjectFormProps = {
   projectId?: number
+  // Cliente já escolhido no projeto novo (?cliente=)
+  customerId?: number
 }
 
-export function ProjectForm({ projectId }: ProjectFormProps) {
+export function ProjectForm({ projectId, customerId }: ProjectFormProps) {
   const project = useProject(projectId)
   const customers = useCustomers()
 
@@ -72,12 +71,15 @@ export function ProjectForm({ projectId }: ProjectFormProps) {
   return project.data ? (
     <ProjectView project={project.data} customers={customers.data ?? []} />
   ) : (
-    <NewProjectForm customers={customers.data ?? []} />
+    <NewProjectForm
+      customers={customers.data ?? []}
+      initialCustomerId={customers.data?.some((customer) => customer.id === customerId) ? customerId : undefined}
+    />
   )
 }
 
 // Estado do formulário e o salvar, usados pelo projeto novo e pela aba "Dados do projeto"
-function useProjectForm(project?: ProjectResponse) {
+function useProjectForm(project?: ProjectResponse, initialCustomerId?: number) {
   const router = useRouter()
   const [intent, setIntent] = useState<SaveIntent>("stay")
   const saveProject = useSaveProject()
@@ -87,7 +89,7 @@ function useProjectForm(project?: ProjectResponse) {
     // O banco guarda null, mas os inputs trabalham com string
     defaultValues: {
       // NaN = nenhum cliente selecionado; o zod transforma isso em "Selecione o cliente"
-      customerId: project?.customerId ?? NaN,
+      customerId: project?.customerId ?? initialCustomerId ?? NaN,
       name: project?.name ?? "",
       zipCode: project?.zipCode ?? "",
       street: project?.street ?? "",
@@ -156,8 +158,8 @@ function ProjectFormActions({ state, layout }: { state: ProjectFormState; layout
 }
 
 // Projeto novo: só o formulário, com os botões logo abaixo (formulário curto, como o de cliente)
-function NewProjectForm({ customers }: { customers: CustomerResponse[] }) {
-  const state = useProjectForm()
+function NewProjectForm({ customers, initialCustomerId }: { customers: CustomerResponse[]; initialCustomerId?: number }) {
+  const state = useProjectForm(undefined, initialCustomerId)
 
   return (
     // FormProvider: deixa o form disponível para os campos (e o AddressFields) via useFormContext
@@ -220,12 +222,12 @@ function ProjectView({ project, customers }: ProjectViewProps) {
               <TabsTrigger value="dados">Dados do projeto</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="orcamentos" forceMount className={TAB_CONTENT_CLASS}>
+            <TabsContent value="orcamentos" forceMount className={KEEP_MOUNTED_TAB_CLASS}>
               <ProjectQuotes project={project} />
             </TabsContent>
 
             {/* forceMount: os campos continuam montados ao trocar de aba, sem perder o que foi digitado */}
-            <TabsContent value="dados" forceMount className={cn("space-y-6", TAB_CONTENT_CLASS)}>
+            <TabsContent value="dados" forceMount className={cn("space-y-6", KEEP_MOUNTED_TAB_CLASS)}>
               <ProjectDataFields customers={customers} />
             </TabsContent>
           </Tabs>
@@ -340,7 +342,8 @@ function ProjectSummary({ project }: { project: ProjectResponse }) {
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Ambientes aprovados</dt>
           <dd className="tabular-nums">
-            {project.approvedCount} de {project.quoteCount}
+            {/* Versões substituídas não contam como ambientes */}
+            {project.approvedCount} de {project.activeCount}
           </dd>
         </div>
         <div className="flex justify-between">

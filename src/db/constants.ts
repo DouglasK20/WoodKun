@@ -29,7 +29,8 @@ export const BRAZILIAN_STATE_NAME: Record<BrazilianState, string> = {
   RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
 }
 
-export const QUOTE_STATUSES = ["draft", "sent", "approved", "rejected"] as const
+// superseded: versão antiga, trocada por outra (ex.: depois de duplicar). Fica no histórico, mas sai das contas
+export const QUOTE_STATUSES = ["draft", "sent", "approved", "rejected", "superseded"] as const
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number]
 
 export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
@@ -37,6 +38,7 @@ export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   sent: "Enviado",
   approved: "Aprovado",
   rejected: "Recusado",
+  superseded: "Substituído",
 }
 
 // Status do projeto: não é salvo, é calculado a partir dos status dos orçamentos (getProjectStatus)
@@ -52,8 +54,10 @@ export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
 }
 
 // Algum aprovado e nenhum em aberto = fechado (mesmo que outros ambientes tenham sido recusados);
-// algum aprovado e outros ainda em aberto = fechado parcial; todos recusados = perdido
-export function getProjectStatus(statuses: QuoteStatus[]): ProjectStatus {
+// algum aprovado e outros ainda em aberto = fechado parcial; todos recusados = perdido.
+// Versões substituídas não contam
+export function getProjectStatus(allStatuses: QuoteStatus[]): ProjectStatus {
+  const statuses = allStatuses.filter((status) => status !== "superseded")
   if (statuses.length === 0) return "empty"
   const approved = statuses.some((status) => status === "approved")
   const open = statuses.some((status) => status === "draft" || status === "sent")

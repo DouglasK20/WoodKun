@@ -25,9 +25,14 @@ export function ProjectQuotes({ project }: { project: ProjectResponse }) {
   // A cópia aparece nesta lista (cache invalidado); o toast tem "Abrir"
   const duplicateAction = useDuplicateQuoteAction({ fromProjectId: project.id })
 
-  // Orçamentos marcados para entrar no PDF da proposta. Começa com todos, menos os recusados
+  // Orçamentos marcados para entrar no PDF da proposta. Começa com todos, menos os recusados e os substituídos
   const [selectedIds, setSelectedIds] = useState(
-    () => new Set(project.quotes.filter((quote) => quote.status !== "rejected").map((quote) => quote.id))
+    () =>
+      new Set(
+        project.quotes
+          .filter((quote) => quote.status !== "rejected" && quote.status !== "superseded")
+          .map((quote) => quote.id)
+      )
   )
   const selected = project.quotes.filter((quote) => selectedIds.has(quote.id))
   const selectedTotal = roundMoney(selected.reduce((sum, quote) => sum + quote.total, 0))
