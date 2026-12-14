@@ -1,11 +1,13 @@
+import { Settings } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Settings } from "lucide-react"
-import { SidebarProvider, SidebarInset } from "@/components/shadcn/sidebar"
-import { Button } from "@/components/shadcn/button"
+
 import { UserProvider } from "@/components/providers/UserProvider"
+import { Button } from "@/components/shadcn/button"
+import { SidebarProvider, SidebarInset } from "@/components/shadcn/sidebar"
 import { getCurrentUser } from "@/services/session"
 import { hasPermission } from "@/utils/permissions"
+
 import { LogoutButton } from "./_components/LogoutButton"
 import { AppSidebar } from "./_components/sidebar/AppSidebar"
 

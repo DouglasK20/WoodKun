@@ -1,0 +1,92 @@
+// Estilos dos PDFs (@react-pdf/renderer): parecidos com CSS, mas o layout é sempre flexbox (como no React Native)
+import { Font, StyleSheet } from "@react-pdf/renderer"
+
+// O PDF não enxerga as variáveis CSS do app, então as cores da marca vão em hexadecimal
+const colors = {
+  primary: "#8a5a2b",
+  text: "#2b2622",
+  muted: "#7a7067",
+  border: "#e6dfd6",
+  headerBackground: "#f6f1ea",
+}
+
+// Desliga a hifenização automática (usa regras do inglês e pode quebrar palavras em português no lugar errado)
+Font.registerHyphenationCallback((word) => [word])
+
+export const styles = StyleSheet.create({
+  page: { padding: 40, paddingBottom: 60, fontFamily: "Helvetica", fontSize: 10, color: colors.text },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
+  brand: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingRight: 16 },
+  brandText: { flex: 1 },
+  documentInfo: { flexShrink: 0 },
+  brandName: { fontSize: 16, fontFamily: "Helvetica-Bold", color: colors.primary },
+  brandDetail: { fontSize: 8, color: colors.muted, marginTop: 1 },
+  documentNumber: { fontSize: 14, fontFamily: "Helvetica-Bold", textAlign: "right" },
+  muted: { color: colors.muted },
+  right: { textAlign: "right" },
+  bold: { fontFamily: "Helvetica-Bold" },
+  divider: { borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 16 },
+  sectionTitle: { fontSize: 8, color: colors.muted, textTransform: "uppercase", marginBottom: 4 },
+  parties: { flexDirection: "row", gap: 24 },
+  party: { flex: 1 },
+  customerName: { fontSize: 12, fontFamily: "Helvetica-Bold", marginBottom: 2 },
+  title: { fontSize: 14, fontFamily: "Helvetica-Bold", marginTop: 16, marginBottom: 10 },
+  subtitle: { marginTop: -8, marginBottom: 10 },
+  roomTitle: { fontSize: 12, fontFamily: "Helvetica-Bold", marginTop: 24, marginBottom: 8 },
+  tableHeader: {
+    flexDirection: "row",
+    backgroundColor: colors.headerBackground,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    fontFamily: "Helvetica-Bold",
+    fontSize: 9,
+  },
+  tableRow: {
+    flexDirection: "row",
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  colDescription: { flex: 4, paddingRight: 8 },
+  colQuantity: { flex: 1.2, textAlign: "right" },
+  colUnit: { flex: 0.8, paddingLeft: 6 },
+  colPrice: { flex: 1.6, textAlign: "right" },
+  colSubtotal: { flex: 1.6, textAlign: "right" },
+  colRoom: { flex: 5, paddingRight: 8 },
+  colItemCount: { flex: 1.2, textAlign: "right" },
+  colRoomTotal: { flex: 2, textAlign: "right" },
+  itemType: { fontSize: 8, color: colors.muted, marginTop: 1 },
+  totals: { marginTop: 12, marginLeft: "auto", width: 220 },
+  totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
+  grandTotal: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    marginTop: 4,
+    paddingTop: 6,
+  },
+  grandTotalValue: { fontSize: 14, fontFamily: "Helvetica-Bold", color: colors.primary },
+  projectTotal: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    backgroundColor: colors.headerBackground,
+  },
+  notes: { marginTop: 24 },
+  roomNotes: { marginTop: 12 },
+  term: { marginBottom: 2 },
+  footer: {
+    position: "absolute",
+    bottom: 24,
+    left: 40,
+    right: 40,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    fontSize: 8,
+    color: colors.muted,
+  },
+})

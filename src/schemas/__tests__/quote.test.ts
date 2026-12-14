@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
+
 import { quoteSchema, type QuoteInput } from "../quote"
 
 const validQuote: QuoteInput = {

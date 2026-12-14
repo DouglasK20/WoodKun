@@ -1,6 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import type { ProductInput } from "@/schemas/product"
 import type { ProductDetail, ProductListItem } from "@/services/productService"
 import { apiFetch, type Json } from "@/utils/apiClient"
@@ -12,7 +13,7 @@ export type ProductResponse = Json<ProductDetail>
 // Chaves do cache. Invalidar ["products"] atualiza a lista e todos os detalhes de uma vez
 export const productKeys = {
   all: ["products"] as const,
-  detail: (id: number) => ["products", id] as const,
+  detail: (id: number | undefined) => ["products", id] as const,
 }
 
 export function useProducts() {
@@ -24,10 +25,9 @@ export function useProducts() {
 
 export function useProduct(id: number | undefined) {
   return useQuery({
-    queryKey: productKeys.detail(id!),
-    queryFn: () => apiFetch<ProductResponse>(`/api/products/${id}`),
+    queryKey: productKeys.detail(id),
     // Sem id (tela de cadastro) não busca nada
-    enabled: id !== undefined,
+    queryFn: id === undefined ? skipToken : () => apiFetch<ProductResponse>(`/api/products/${id}`),
   })
 }
 

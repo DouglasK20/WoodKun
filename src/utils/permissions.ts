@@ -35,7 +35,13 @@ export const roles = {
 }
 
 export type Role = keyof typeof roles
-export const ROLES = Object.keys(roles) as Role[]
+
+// Confere se um texto (papel vindo do banco, de um argumento…) é um dos papéis acima
+export function isRole(value: string | null | undefined): value is Role {
+  return typeof value === "string" && Object.hasOwn(roles, value)
+}
+
+export const ROLES = Object.keys(roles).filter(isRole)
 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: "Administrador",
@@ -54,6 +60,5 @@ export type Permission = { [Resource in keyof typeof statement]?: (typeof statem
 
 // Mesma checagem no servidor e no client; papel desconhecido nunca tem permissão
 export function hasPermission(role: string | null | undefined, permission: Permission) {
-  const roleDefinition = roles[role as Role]
-  return roleDefinition ? roleDefinition.authorize(permission).success : false
+  return isRole(role) ? roles[role].authorize(permission).success : false
 }

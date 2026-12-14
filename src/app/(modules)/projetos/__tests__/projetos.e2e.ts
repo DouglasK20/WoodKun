@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+
 import { createCustomer, createMaterial, createQuote } from "@e2e/api"
 
 test("status e totais do projeto ignoram versões substituídas", async ({ page }) => {

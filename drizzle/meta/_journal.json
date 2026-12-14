@@ -5,71 +5,8 @@
     {
       "idx": 0,
       "version": "5",
-      "when": 1793474672082,
-      "tag": "0000_fair_retro_girl",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "5",
-      "when": 1793476988557,
-      "tag": "0001_customer_address_fields",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "5",
-      "when": 1793476996737,
-      "tag": "0002_drop_customer_address",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "5",
-      "when": 1793565642602,
-      "tag": "0003_company_settings",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "5",
-      "when": 1793567101614,
-      "tag": "0004_auth_tables",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "5",
-      "when": 1793577249176,
-      "tag": "0005_quote_conditions",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "5",
-      "when": 1793579039912,
-      "tag": "0006_quote_status_history",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "5",
-      "when": 1794178980891,
-      "tag": "0007_projects",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "5",
-      "when": 1794178987445,
-      "tag": "0008_quotes_drop_customer",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "5",
-      "when": 1797207241401,
-      "tag": "0009_quote_status_superseded",
+      "when": 1797215023994,
+      "tag": "0000_init",
       "breakpoints": true
     }
   ]

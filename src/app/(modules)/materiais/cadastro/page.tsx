@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation"
-import { MaterialForm } from "../_components/MaterialForm"
+
 import { Can, NoPermission } from "@/components/providers/UserProvider"
+
+import { MaterialForm } from "../_components/MaterialForm"
 
 type MaterialFormPageProps = {
   // /materiais/cadastro = novo, /materiais/cadastro?id=1 = edição

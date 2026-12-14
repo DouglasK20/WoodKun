@@ -1,7 +1,7 @@
 "use client"
 
-import { Controller, useFormContext } from "react-hook-form"
 import { LoaderCircle } from "lucide-react"
+import { Controller, useFormContext } from "react-hook-form"
 
 import { Field } from "@/components/form/Field"
 import { Select } from "@/components/form/Select"
@@ -35,7 +35,8 @@ export function AddressFields() {
         if (address.street) setValue("street", address.street, options)
         if (address.neighborhood) setValue("neighborhood", address.neighborhood, options)
         setValue("city", address.city, options)
-        setValue("state", address.state as AddressInput["state"], options)
+        // find: só aceita uma UF da lista (o ViaCEP sempre devolve uma válida)
+        setValue("state", BRAZILIAN_STATES.find((state) => state === address.state) ?? "", options)
         // O número a busca não sabe, então o cursor já vai para ele
         setFocus("number")
       },

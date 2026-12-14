@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
+
 import { customerSchema, type CustomerInput } from "../customer"
 
 const emptyCustomer: CustomerInput = {

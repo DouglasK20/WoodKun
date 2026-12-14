@@ -1,7 +1,9 @@
-import Link from "next/link"
 import { ArrowRight, FolderKanban } from "lucide-react"
+import Link from "next/link"
+
 import type { Dashboard } from "@/services/dashboardService"
 import { formatCurrency } from "@/utils/format"
+
 import { ProjectStatusBadge } from "../../projetos/_components/ProjectStatusBadge"
 
 type ProjectInProgress = Dashboard["projectsInProgress"][number]

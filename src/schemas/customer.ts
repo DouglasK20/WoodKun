@@ -1,4 +1,5 @@
 import { z } from "zod"
+
 import { addressFields, contactFields, optionalText } from "./common"
 
 // Usado no formulário (client) e na API (server)

@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation"
-import { QuoteForm } from "../_components/QuoteForm"
+
 import { Can, NoPermission } from "@/components/providers/UserProvider"
+
+import { QuoteForm } from "../_components/QuoteForm"
 
 type QuoteFormPageProps = {
   // No Next 15 os searchParams chegam como Promise

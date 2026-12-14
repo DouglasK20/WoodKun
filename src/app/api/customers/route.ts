@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+
 import { customerSchema } from "@/schemas/customer"
 import { createCustomer, listCustomers } from "@/services/customerService"
 import { parseBody, withAuth } from "@/utils/api"

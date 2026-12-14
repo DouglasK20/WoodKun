@@ -1,5 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react"
-import { cn } from "@/utils/cn"
+import { StatDelta } from "./StatDelta"
 
 type StatTileProps = {
   label: string
@@ -17,32 +16,7 @@ export function StatTile({ label, value, detail, delta }: StatTileProps) {
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-2xl font-semibold tracking-tight">{value}</p>
       {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
-      {delta && <Delta {...delta} />}
+      {delta && <StatDelta {...delta} />}
     </div>
-  )
-}
-
-function Delta({ value, period }: { value: number | null; period: string }) {
-  if (value === null) {
-    return <p className="text-xs text-muted-foreground">Sem dados no {period} para comparar</p>
-  }
-
-  const percent = Math.round(value * 100)
-  const direction = percent > 0 ? "up" : percent < 0 ? "down" : "flat"
-  const Icon = direction === "up" ? ArrowUpRight : direction === "down" ? ArrowDownRight : Minus
-
-  return (
-    <p
-      className={cn(
-        "flex items-center gap-1 text-xs font-medium",
-        direction === "up" && "text-success",
-        direction === "down" && "text-destructive",
-        direction === "flat" && "text-muted-foreground"
-      )}
-    >
-      <Icon className="size-3.5" />
-      {percent > 0 ? "+" : ""}
-      {percent}% <span className="font-normal text-muted-foreground">vs {period}</span>
-    </p>
   )
 }

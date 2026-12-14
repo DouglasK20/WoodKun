@@ -1,7 +1,8 @@
 "use client"
 
-import * as React from "react"
 import { Eye, EyeOff } from "lucide-react"
+import * as React from "react"
+
 import { Input } from "@/components/shadcn/input"
 import { cn } from "@/utils/cn"
 

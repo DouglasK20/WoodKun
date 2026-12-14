@@ -1,6 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import type { ProjectInput } from "@/schemas/project"
 import type { ProjectDetail, ProjectListItem } from "@/services/projectService"
 import { apiFetch, type Json } from "@/utils/apiClient"
@@ -11,7 +12,7 @@ export type ProjectResponse = Json<ProjectDetail>
 // Chaves do cache. Invalidar ["projects"] atualiza a lista e todos os detalhes de uma vez
 export const projectKeys = {
   all: ["projects"] as const,
-  detail: (id: number) => ["projects", id] as const,
+  detail: (id: number | undefined) => ["projects", id] as const,
 }
 
 export function useProjects() {
@@ -23,10 +24,9 @@ export function useProjects() {
 
 export function useProject(id: number | undefined) {
   return useQuery({
-    queryKey: projectKeys.detail(id!),
-    queryFn: () => apiFetch<ProjectResponse>(`/api/projects/${id}`),
+    queryKey: projectKeys.detail(id),
     // Sem id (tela de cadastro) não busca nada
-    enabled: id !== undefined,
+    queryFn: id === undefined ? skipToken : () => apiFetch<ProjectResponse>(`/api/projects/${id}`),
   })
 }
 

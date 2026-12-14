@@ -1,11 +1,14 @@
 // Acesso ao banco para projetos. Usado pela API; nunca importar em componente client
 import { desc, eq, getTableColumns } from "drizzle-orm"
+
 import { db } from "@/db"
 import { getProjectStatus } from "@/db/constants"
 import { customers, projects } from "@/db/schema"
 import type { ProjectInput } from "@/schemas/project"
 import { isForeignKeyError } from "@/utils/dbErrors"
+import { ensure } from "@/utils/ensure"
 import { roundMoney } from "@/utils/pricing"
+
 import { listQuotes, type QuoteListItem } from "./quoteService"
 
 // Campos opcionais vazios ("") viram null no banco
@@ -84,7 +87,7 @@ export async function createProject(input: ProjectInput) {
   if (!(await customerExists(input.customerId))) return { invalidField: "customerId" as const }
 
   const [{ id }] = await db.insert(projects).values(toRow(input)).$returningId()
-  return { project: (await getProject(id))! }
+  return { project: ensure(await getProject(id), `Projeto ${id} não encontrado após salvar`) }
 }
 
 export async function updateProject(id: number, input: ProjectInput) {
@@ -93,7 +96,7 @@ export async function updateProject(id: number, input: ProjectInput) {
   if (!(await customerExists(input.customerId))) return { invalidField: "customerId" as const }
 
   await db.update(projects).set(toRow(input)).where(eq(projects.id, id))
-  return { project: (await getProject(id))! }
+  return { project: ensure(await getProject(id), `Projeto ${id} não encontrado após salvar`) }
 }
 
 export async function deleteProject(id: number): Promise<"deleted" | "not_found" | "in_use"> {

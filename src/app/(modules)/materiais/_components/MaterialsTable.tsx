@@ -4,6 +4,7 @@ import { DataTable } from "@/components/data_table/DataTable"
 import { Button } from "@/components/shadcn/button"
 import { Skeleton } from "@/components/shadcn/skeleton"
 import { useMaterials, type MaterialResponse } from "@/hooks/queries/useMaterials"
+
 import { columns } from "./columns"
 
 // Fora do componente para ser sempre o mesmo array (um [] novo a cada render faria a tabela recalcular)

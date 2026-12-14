@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { maskDocument, maskPhone, maskZipCode, onlyDigits } from "../masks"
 
 describe("onlyDigits", () => {

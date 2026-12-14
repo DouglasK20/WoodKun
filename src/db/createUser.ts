@@ -3,8 +3,9 @@
 import { stdin as input, stdout as output } from "node:process"
 import { createInterface } from "node:readline/promises"
 import { parseArgs } from "node:util"
+
 import { auth } from "@/services/auth"
-import { ROLES, ROLE_LABEL, type Role } from "@/utils/permissions"
+import { isRole, ROLE_LABEL, ROLES } from "@/utils/permissions"
 
 async function main() {
   const { values: args } = parseArgs({
@@ -19,10 +20,10 @@ async function main() {
   const email = (await ask(args.email, "E-mail: ")).trim().toLowerCase()
   const password = await ask(args.password, "Senha (mínimo 8 caracteres): ")
   const roleOptions = ROLES.map((role) => `${role} (${ROLE_LABEL[role]})`).join(", ")
-  const role = ((await ask(args.role, `Papel [${roleOptions}] (padrão: admin): `)).trim() || "admin") as Role
+  const role = (await ask(args.role, `Papel [${roleOptions}] (padrão: admin): `)).trim() || "admin"
   rl.close()
 
-  if (!ROLES.includes(role)) throw new Error(`Papel inválido: ${role}`)
+  if (!isRole(role)) throw new Error(`Papel inválido: ${role}`)
 
   // Chamada direta no servidor: não passa pela API HTTP, então não precisa de um admin logado
   await auth.api.createUser({ body: { name, email, password, role } })

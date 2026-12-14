@@ -1,6 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import type { Material } from "@/db/schema"
 import type { MaterialInput } from "@/schemas/material"
 import { apiFetch, type Json } from "@/utils/apiClient"
@@ -10,7 +11,7 @@ export type MaterialResponse = Json<Material>
 // Chaves do cache. Invalidar ["materials"] atualiza a lista e todos os detalhes de uma vez
 export const materialKeys = {
   all: ["materials"] as const,
-  detail: (id: number) => ["materials", id] as const,
+  detail: (id: number | undefined) => ["materials", id] as const,
 }
 
 export function useMaterials() {
@@ -22,10 +23,9 @@ export function useMaterials() {
 
 export function useMaterial(id: number | undefined) {
   return useQuery({
-    queryKey: materialKeys.detail(id!),
-    queryFn: () => apiFetch<MaterialResponse>(`/api/materials/${id}`),
+    queryKey: materialKeys.detail(id),
     // Sem id (tela de cadastro) não busca nada
-    enabled: id !== undefined,
+    queryFn: id === undefined ? skipToken : () => apiFetch<MaterialResponse>(`/api/materials/${id}`),
   })
 }
 

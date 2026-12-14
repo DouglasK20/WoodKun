@@ -12,6 +12,10 @@ export const MAX_UPLOAD_SIZE = 5 * 1024 * 1024 // 5 MB
 const CONTENT_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const
 type ImageExtension = keyof typeof CONTENT_TYPES
 
+function isImageExtension(value: string | undefined): value is ImageExtension {
+  return value !== undefined && Object.hasOwn(CONTENT_TYPES, value)
+}
+
 // Nome gerado por nós (uuid + extensão): impede nomes como "../../.env" (path traversal)
 const FILE_NAME_PATTERN = /^[0-9a-f-]{36}\.(jpg|png|webp)$/
 
@@ -43,7 +47,8 @@ export async function readImage(fileName: string) {
 
   try {
     const bytes = await readFile(path.join(UPLOAD_DIR, fileName))
-    const extension = fileName.split(".").pop() as ImageExtension
+    const extension = fileName.split(".").pop()
+    if (!isImageExtension(extension)) return null
     return { bytes, contentType: CONTENT_TYPES[extension] }
   } catch {
     return null

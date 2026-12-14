@@ -8,6 +8,7 @@ import { Button } from "@/components/shadcn/button"
 import { Skeleton } from "@/components/shadcn/skeleton"
 import { QUOTE_STATUSES, QUOTE_STATUS_LABEL, type QuoteStatus } from "@/db/constants"
 import { useQuotes, type QuoteListResponse } from "@/hooks/queries/useQuotes"
+
 import { columns } from "./columns"
 
 // Fora do componente para ser sempre o mesmo array (um [] novo a cada render faria a tabela recalcular)
@@ -65,7 +66,7 @@ export function QuotesTable({ toolbarActions }: QuotesTableProps) {
             aria-label="Filtrar por status"
             options={QUOTE_STATUSES.map((value) => ({ value, label: QUOTE_STATUS_LABEL[value] }))}
             value={statuses}
-            onChange={(values) => setStatuses(values as QuoteStatus[])}
+            onChange={(values) => setStatuses(QUOTE_STATUSES.filter((status) => values.includes(status)))}
             placeholder="Todos os status"
             summary
             summaryLabel={(count) => `${count} status`}

@@ -1,7 +1,9 @@
 import Image from "next/image"
 import { redirect } from "next/navigation"
+
 import { getCompany } from "@/services/companyService"
 import { getCurrentUser } from "@/services/session"
+
 import { BrandPanel, WOOD_GRADIENT, WoodGrain } from "./_components/BrandPanel"
 import { LoginForm } from "./_components/LoginForm"
 

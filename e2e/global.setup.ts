@@ -1,11 +1,12 @@
 // Roda antes dos testes e2e (projeto "setup" do playwright.config.ts):
 // cria/zera o banco woodkun_e2e, aplica as migrations, cria o administrador e salva a sessão logada
-import { execFileSync } from "node:child_process"
-import { rm } from "node:fs/promises"
 import { expect, test as setup } from "@playwright/test"
 import { drizzle } from "drizzle-orm/mysql2"
 import { migrate } from "drizzle-orm/mysql2/migrator"
 import mysql from "mysql2/promise"
+import { execFileSync } from "node:child_process"
+import { rm } from "node:fs/promises"
+
 import { E2E_ADMIN, e2eDatabaseUrl } from "./env"
 
 const ADMIN_STATE = "e2e/.auth/admin.json"

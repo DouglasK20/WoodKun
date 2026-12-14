@@ -4,6 +4,7 @@ import { quoteFileName } from "@/services/quoteCsv"
 import { renderQuotePdf } from "@/services/quotePdf"
 import { getQuote } from "@/services/quoteService"
 import { notFound, parseId, withAuth } from "@/utils/api"
+import { ensure } from "@/utils/ensure"
 
 type RouteContext = {
   params: Promise<{ id: string }>
@@ -16,7 +17,7 @@ export const GET = withAuth(async (_request: Request, { params }: RouteContext) 
   if (!quote) return notFound("Orçamento não encontrado")
 
   // O PDF mostra os dados completos do cliente (documento, contato, endereço)
-  const customer = (await getCustomer(quote.customerId))!
+  const customer = ensure(await getCustomer(quote.customerId), "Cliente do orçamento não encontrado")
   // Dados da marcenaria para o cabeçalho (null se ainda não foi configurada)
   const company = await getCompany()
   const pdf = await renderQuotePdf(quote, customer, company)

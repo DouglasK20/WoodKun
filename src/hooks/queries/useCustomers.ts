@@ -1,6 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import type { Customer } from "@/db/schema"
 import type { CustomerInput } from "@/schemas/customer"
 import { apiFetch, type Json } from "@/utils/apiClient"
@@ -10,7 +11,7 @@ export type CustomerResponse = Json<Customer>
 // Chaves do cache. Invalidar ["customers"] atualiza a lista e todos os detalhes de uma vez
 export const customerKeys = {
   all: ["customers"] as const,
-  detail: (id: number) => ["customers", id] as const,
+  detail: (id: number | undefined) => ["customers", id] as const,
 }
 
 export function useCustomers() {
@@ -22,10 +23,9 @@ export function useCustomers() {
 
 export function useCustomer(id: number | undefined) {
   return useQuery({
-    queryKey: customerKeys.detail(id!),
-    queryFn: () => apiFetch<CustomerResponse>(`/api/customers/${id}`),
+    queryKey: customerKeys.detail(id),
     // Sem id (tela de cadastro) não busca nada
-    enabled: id !== undefined,
+    queryFn: id === undefined ? skipToken : () => apiFetch<CustomerResponse>(`/api/customers/${id}`),
   })
 }
 

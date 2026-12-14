@@ -1,6 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import type { CompanySettings } from "@/db/schema"
 import type { CompanyInput } from "@/schemas/company"
 import { apiFetch, type Json } from "@/utils/apiClient"

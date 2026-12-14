@@ -1,4 +1,5 @@
 import { z } from "zod"
+
 import { ROLES } from "@/utils/permissions"
 
 const password = z.string().min(8, "A senha precisa ter pelo menos 8 caracteres").max(128, "Senha muito longa")

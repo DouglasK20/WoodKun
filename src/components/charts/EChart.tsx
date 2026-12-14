@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useRef } from "react"
 import { BarChart, type BarSeriesOption } from "echarts/charts"
 import {
   AriaComponent,
@@ -14,6 +13,8 @@ import {
 // "use" do ECharts renomeado: o lint o confundia com o hook use() do React
 import { type ComposeOption, init, use as registerEChartsModules, type EChartsType } from "echarts/core"
 import { SVGRenderer } from "echarts/renderers"
+import { useEffect, useRef } from "react"
+
 import { cn } from "@/utils/cn"
 
 // Registra só o que usamos (importar "echarts" inteiro levaria a biblioteca toda para o navegador).
@@ -48,10 +49,12 @@ export function EChart({ option, className, ariaLabel }: EChartProps) {
   const chartRef = useRef<EChartsType | null>(null)
 
   useEffect(() => {
-    const chart = init(containerRef.current!, undefined, { renderer: "svg" })
+    const container = containerRef.current
+    if (!container) return
+    const chart = init(container, undefined, { renderer: "svg" })
     chartRef.current = chart
     const observer = new ResizeObserver(() => chart.resize())
-    observer.observe(containerRef.current!)
+    observer.observe(container)
 
     return () => {
       observer.disconnect()

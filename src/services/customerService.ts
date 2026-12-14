@@ -1,9 +1,11 @@
 // Acesso ao banco para clientes. Usado pela API; nunca importar em componente client
 import { asc, eq } from "drizzle-orm"
+
 import { db } from "@/db"
 import { customers, type Customer } from "@/db/schema"
 import type { CustomerInput } from "@/schemas/customer"
 import { isForeignKeyError } from "@/utils/dbErrors"
+import { ensure } from "@/utils/ensure"
 
 // Campos opcionais vazios ("") viram null no banco
 function toRow(input: CustomerInput) {
@@ -34,7 +36,7 @@ export async function getCustomer(id: number): Promise<Customer | undefined> {
 
 export async function createCustomer(input: CustomerInput) {
   const [{ id }] = await db.insert(customers).values(toRow(input)).$returningId()
-  return (await getCustomer(id))!
+  return ensure(await getCustomer(id), `Cliente ${id} não encontrado após salvar`)
 }
 
 export async function updateCustomer(id: number, input: CustomerInput) {

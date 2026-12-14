@@ -1,9 +1,11 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import type { NewUserInput } from "@/schemas/user"
 import { authClient } from "@/utils/authClient"
 import type { Role } from "@/utils/permissions"
+
 import { throwIfAuthError } from "./useAuth"
 
 // Usuários são gerenciados pelas rotas do plugin admin do Better Auth (/api/auth/admin/…), via authClient

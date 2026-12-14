@@ -1,8 +1,9 @@
-import Link from "next/link"
 import { Plus } from "lucide-react"
+import Link from "next/link"
 
-import { Button } from "@/components/shadcn/button"
 import { Can } from "@/components/providers/UserProvider"
+import { Button } from "@/components/shadcn/button"
+
 import { MaterialsTable } from "./_components/MaterialsTable"
 
 // Os dados são buscados no client pela API (React Query), a página só monta a estrutura

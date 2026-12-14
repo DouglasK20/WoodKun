@@ -1,8 +1,8 @@
 "use client"
 
-import { useRef } from "react"
-import Image from "next/image"
 import { ImagePlus, LoaderCircle, Trash2 } from "lucide-react"
+import Image from "next/image"
+import { useRef } from "react"
 
 import { Button } from "@/components/shadcn/button"
 import { useUploadImage } from "@/hooks/queries/useUploadImage"

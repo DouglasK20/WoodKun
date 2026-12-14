@@ -1,8 +1,9 @@
 "use client"
 
-import { useMemo, useState } from "react"
 import { format, parseISO } from "date-fns"
 import { ptBR } from "date-fns/locale"
+import { useMemo, useState } from "react"
+
 import { CHART_COLORS, EChart, type EChartOption } from "@/components/charts/EChart"
 import type { Dashboard } from "@/services/dashboardService"
 import { cn } from "@/utils/cn"

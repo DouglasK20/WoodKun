@@ -1,9 +1,12 @@
 // Acesso ao banco para materiais. Usado pela API e pelos server components; nunca importar em componente client
 import { asc, eq } from "drizzle-orm"
+
 import { db } from "@/db"
 import { materials, type Material } from "@/db/schema"
 import type { MaterialInput } from "@/schemas/material"
 import { isForeignKeyError } from "@/utils/dbErrors"
+import { ensure } from "@/utils/ensure"
+
 import { deleteImage } from "./uploadService"
 
 function toRow(input: MaterialInput) {
@@ -22,7 +25,7 @@ export async function getMaterial(id: number): Promise<Material | undefined> {
 export async function createMaterial(input: MaterialInput) {
   // $returningId: o MySQL não tem RETURNING, então o Drizzle devolve só o id gerado
   const [{ id }] = await db.insert(materials).values(toRow(input)).$returningId()
-  return (await getMaterial(id))!
+  return ensure(await getMaterial(id), `Material ${id} não encontrado após salvar`)
 }
 
 export async function updateMaterial(id: number, input: MaterialInput) {

@@ -10,6 +10,7 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/mysql-core"
+
 import { MEASUREMENT_UNITS, QUOTE_STATUSES } from "./constants"
 
 // Colunas de data reaproveitadas em todas as tabelas

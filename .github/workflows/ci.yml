@@ -1,0 +1,69 @@
+# Roda a cada push e pull request: lint, tipos, testes unitários e e2e (com um MySQL só para o CI)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Um push novo na mesma branch cancela a execução anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, tipos e testes unitários
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # --legacy-peer-deps: mesmo motivo do CLAUDE.md (better-auth × SvelteKit)
+      - run: npm ci --legacy-peer-deps
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test
+
+  e2e:
+    name: Testes e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Mesma versão do docker-compose.yml, mas com o sql_mode padrão (estrito)
+      mysql:
+        image: mysql:8.0.37
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      # O setup do e2e cria e migra o banco woodkun_e2e sozinho
+      DATABASE_URL: mysql://root@127.0.0.1:3306/woodkun
+      BETTER_AUTH_SECRET: segredo-so-para-o-ci-com-mais-de-32-caracteres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      # Relatório com trace e screenshots, para entender uma falha
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

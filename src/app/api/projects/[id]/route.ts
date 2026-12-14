@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+
 import { projectSchema } from "@/schemas/project"
 import { deleteProject, getProject, updateProject } from "@/services/projectService"
 import { fieldError, notFound, parseBody, parseId, withAuth } from "@/utils/api"

@@ -2,9 +2,11 @@
 
 import { format, parseISO } from "date-fns"
 import { ptBR } from "date-fns/locale"
+
 import { Skeleton } from "@/components/shadcn/skeleton"
 import { useDashboard } from "@/hooks/queries/useDashboard"
 import { formatCurrency } from "@/utils/format"
+
 import { ExpiringQuotes } from "./ExpiringQuotes"
 import { MonthlyChart } from "./MonthlyChart"
 import { ProjectsInProgress } from "./ProjectsInProgress"

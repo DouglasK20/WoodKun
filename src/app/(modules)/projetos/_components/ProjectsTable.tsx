@@ -8,6 +8,7 @@ import { Button } from "@/components/shadcn/button"
 import { Skeleton } from "@/components/shadcn/skeleton"
 import { PROJECT_STATUSES, PROJECT_STATUS_LABEL, type ProjectStatus } from "@/db/constants"
 import { useProjects, type ProjectListResponse } from "@/hooks/queries/useProjects"
+
 import { columns } from "./columns"
 
 // Fora do componente para ser sempre o mesmo array (um [] novo a cada render faria a tabela recalcular)
@@ -64,7 +65,7 @@ export function ProjectsTable({ toolbarActions }: ProjectsTableProps) {
             aria-label="Filtrar por status"
             options={PROJECT_STATUSES.map((value) => ({ value, label: PROJECT_STATUS_LABEL[value] }))}
             value={statuses}
-            onChange={(values) => setStatuses(values as ProjectStatus[])}
+            onChange={(values) => setStatuses(PROJECT_STATUSES.filter((status) => values.includes(status)))}
             placeholder="Todos os status"
             summary
             summaryLabel={(count) => `${count} status`}

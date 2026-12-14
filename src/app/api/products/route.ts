@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+
 import { productSchema } from "@/schemas/product"
 import { createProduct, listProducts } from "@/services/productService"
 import { fieldError, parseBody, withAuth } from "@/utils/api"

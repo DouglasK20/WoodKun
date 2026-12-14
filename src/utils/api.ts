@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+
 import { getCurrentUser } from "@/services/session"
 import { hasPermission, type Permission } from "@/utils/permissions"
 
@@ -25,7 +26,7 @@ export async function parseBody<T extends z.ZodType>(request: Request, schema: T
     }
   }
 
-  return { data: result.data as z.infer<T>, errorResponse: null }
+  return { data: result.data, errorResponse: null }
 }
 
 // 400 para um campo específico, no mesmo formato da validação do zod (o form mostra embaixo do campo)
@@ -41,18 +42,21 @@ export function forbidden() {
   return NextResponse.json({ error: "Você não tem permissão para fazer isso." }, { status: 403 })
 }
 
-// Envolve um route handler: sem usuário logado responde 401; sem a permissão pedida, 403
+export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
+
+// Envolve um route handler: sem usuário logado responde 401; sem a permissão pedida, 403.
+// O handler recebe o usuário logado como terceiro argumento (ex.: para o histórico de status)
 // Uso: export const GET = withAuth(async (request, context) => { ... })
-//      export const POST = withAuth(async (request) => { ... }, { materials: ["write"] })
+//      export const POST = withAuth(async (request, context, user) => { ... }, { materials: ["write"] })
 export function withAuth<Context>(
-  handler: (request: Request, context: Context) => Promise<Response>,
+  handler: (request: Request, context: Context, user: CurrentUser) => Promise<Response>,
   permission?: Permission
 ) {
   return async (request: Request, context: Context) => {
     const user = await getCurrentUser()
     if (!user) return unauthorized()
     if (permission && !hasPermission(user.role, permission)) return forbidden()
-    return handler(request, context)
+    return handler(request, context, user)
   }
 }
 

@@ -1,5 +1,5 @@
-import Image from "next/image"
 import { ImageIcon } from "lucide-react"
+import Image from "next/image"
 
 // Miniatura quadrada para tabelas; sem imagem mostra um ícone
 export function Thumbnail({ src, alt }: { src: string | null; alt: string }) {

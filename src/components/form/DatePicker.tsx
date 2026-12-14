@@ -1,12 +1,13 @@
 "use client"
 
 import "react-day-picker/style.css"
-import { useState } from "react"
 import * as Popover from "@radix-ui/react-popover"
-import { DayPicker } from "react-day-picker"
-import { ptBR } from "react-day-picker/locale/pt-BR"
 import { addDays, format, parseISO } from "date-fns"
 import { CalendarDays, X } from "lucide-react"
+import { useState } from "react"
+import { DayPicker } from "react-day-picker"
+import { ptBR } from "react-day-picker/locale/pt-BR"
+
 import { Button } from "@/components/shadcn/button"
 import { cn } from "@/utils/cn"
 

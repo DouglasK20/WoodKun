@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { isValidDocument } from "../documents"
 
 describe("isValidDocument", () => {

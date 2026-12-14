@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { formatAddress, formatCurrency, formatDate, formatDateTime } from "../format"
 
 // O Intl usa espaço não separável entre "R$" e o valor

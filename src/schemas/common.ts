@@ -1,4 +1,5 @@
 import { z } from "zod"
+
 import { BRAZILIAN_STATES } from "@/db/constants"
 import { isValidDocument } from "@/utils/documents"
 import { onlyDigits } from "@/utils/masks"

@@ -2,6 +2,7 @@
 
 import { adminClient } from "better-auth/client/plugins"
 import { createAuthClient } from "better-auth/react"
+
 import { ac, roles } from "./permissions"
 
 // Cliente do Better Auth no navegador: login, logout, sessão e gerenciamento de usuários (admin)

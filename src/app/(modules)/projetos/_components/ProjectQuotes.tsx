@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
-import Link from "next/link"
 import { ArrowRight, Copy, FileText, Plus } from "lucide-react"
+import Link from "next/link"
+import { useState } from "react"
 
 import { RowActionButton, RowActionLink, RowActions } from "@/components/data_table/_components/RowActions"
 import { useCan } from "@/components/providers/UserProvider"
@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import type { ProjectResponse } from "@/hooks/queries/useProjects"
 import { formatCurrency, formatDate } from "@/utils/format"
 import { roundMoney } from "@/utils/pricing"
+
 import { QuoteStatusBadge } from "../../orcamentos/_components/QuoteStatusBadge"
 import { useDuplicateQuoteAction } from "../../orcamentos/_components/useDuplicateQuoteAction"
 

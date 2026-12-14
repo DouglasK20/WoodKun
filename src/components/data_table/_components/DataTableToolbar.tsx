@@ -1,6 +1,7 @@
 "use client"
 
 import { Search } from "lucide-react"
+
 import { Input } from "@/components/shadcn/input"
 import { cn } from "@/utils/cn"
 

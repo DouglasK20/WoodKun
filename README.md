@@ -77,7 +77,7 @@ Acesse [http://localhost:3000](http://localhost:3000), entre com **admin@woodkun
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento (com Turbopack) |
 | `npm run build` | Build de produção |
-| `npm run lint` | Verifica o código com ESLint |
+| `npm run lint` | Verifica o código com ESLint (projeto inteiro) |
 | `npm test` | Roda os testes unitários (Vitest) |
 | `npm run test:e2e` | Roda os testes e2e (Playwright) num banco (`woodkun_e2e`) e servidor (porta 3100) separados. Na primeira vez: `npx playwright install chromium` |
 | `npm run db:generate` | Gera uma migration a partir das mudanças em `src/db/schema.ts` |
@@ -85,6 +85,8 @@ Acesse [http://localhost:3000](http://localhost:3000), entre com **admin@woodkun
 | `npm run db:seed` | Insere materiais e clientes de exemplo (só em tabelas vazias) |
 | `npm run db:studio` | Abre o Drizzle Studio para visualizar o banco |
 | `npm run user:create` | Cria um usuário pelo terminal (use para o primeiro administrador em produção) |
+
+Todo push na `main` e todo pull request rodam lint, tipos e testes (unitários e e2e) no GitHub Actions.
 
 ## Arquitetura
 

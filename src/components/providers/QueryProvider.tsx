@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
+import { useState } from "react"
+
 import { ApiError } from "@/utils/apiClient"
 
 // Sessão venceu com a tela aberta: qualquer 401 da API manda para o login, lembrando de onde a pessoa estava

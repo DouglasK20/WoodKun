@@ -1,6 +1,7 @@
 "use client"
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import type { QuoteInput } from "@/schemas/quote"
 import type { QuoteDetail, QuoteListItem } from "@/services/quoteService"
 import { apiFetch, type Json } from "@/utils/apiClient"
@@ -11,7 +12,7 @@ export type QuoteResponse = Json<QuoteDetail>
 // Chaves do cache. Invalidar ["quotes"] atualiza a lista e todos os detalhes de uma vez
 export const quoteKeys = {
   all: ["quotes"] as const,
-  detail: (id: number) => ["quotes", id] as const,
+  detail: (id: number | undefined) => ["quotes", id] as const,
 }
 
 export function useQuotes() {
@@ -23,10 +24,9 @@ export function useQuotes() {
 
 export function useQuote(id: number | undefined) {
   return useQuery({
-    queryKey: quoteKeys.detail(id!),
-    queryFn: () => apiFetch<QuoteResponse>(`/api/quotes/${id}`),
+    queryKey: quoteKeys.detail(id),
     // Sem id (tela de cadastro) não busca nada
-    enabled: id !== undefined,
+    queryFn: id === undefined ? skipToken : () => apiFetch<QuoteResponse>(`/api/quotes/${id}`),
   })
 }
 

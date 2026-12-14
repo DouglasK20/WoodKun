@@ -23,8 +23,9 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     throw new ApiError(body?.error ?? "Erro inesperado. Tente novamente.", response.status, body?.fieldErrors)
   }
 
-  // 204 No Content não tem corpo
-  return (response.status === 204 ? undefined : await response.json()) as T
+  // 204 No Content não tem corpo. O JSON vem sem tipo (any): quem chama diz o formato em apiFetch<T>
+  const body: T = response.status === 204 ? undefined : await response.json()
+  return body
 }
 
 // No JSON as datas chegam como string; este tipo reflete isso a partir do tipo do banco,

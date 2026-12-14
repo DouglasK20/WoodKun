@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+
 import { calculateItemsTotal, calculatePrice, calculateQuoteTotal, roundMoney } from "../pricing"
 
 describe("roundMoney", () => {

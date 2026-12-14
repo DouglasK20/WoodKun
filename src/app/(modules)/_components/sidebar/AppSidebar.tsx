@@ -1,11 +1,11 @@
 "use client"
 
+import { Home, FileText, FolderKanban, Users, Package, Box, UserCog } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Home, FileText, FolderKanban, Users, Package, Box, UserCog } from "lucide-react"
-import { useCan } from "@/components/providers/UserProvider"
 
+import { useCan } from "@/components/providers/UserProvider"
 import {
   Sidebar,
   SidebarContent,

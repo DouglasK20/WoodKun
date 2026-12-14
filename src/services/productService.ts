@@ -1,10 +1,13 @@
 // Acesso ao banco para produtos. Usado pela API; nunca importar em componente client
 import { asc, count, eq, getTableColumns, inArray, sql } from "drizzle-orm"
+
 import { db } from "@/db"
 import { materials, productMaterials, products } from "@/db/schema"
 import type { ProductInput } from "@/schemas/product"
 import { isForeignKeyError } from "@/utils/dbErrors"
+import { ensure } from "@/utils/ensure"
 import { calculateItemsTotal, calculatePrice, roundMoney } from "@/utils/pricing"
+
 import { deleteImage } from "./uploadService"
 
 // Lista com custo calculado no próprio banco: um LEFT JOIN com os materiais e SUM(quantidade × preço) por produto
@@ -85,7 +88,7 @@ export async function createProduct(input: ProductInput) {
     return id
   })
 
-  return (await getProduct(id))!
+  return ensure(await getProduct(id), `Produto ${id} não encontrado após salvar`)
 }
 
 export async function updateProduct(id: number, input: ProductInput) {
@@ -102,7 +105,7 @@ export async function updateProduct(id: number, input: ProductInput) {
   // Trocou ou removeu a imagem: o arquivo antigo não é mais usado
   if (existing.imageUrl !== (input.imageUrl || null)) await deleteImage(existing.imageUrl)
 
-  return (await getProduct(id))!
+  return ensure(await getProduct(id), `Produto ${id} não encontrado após salvar`)
 }
 
 export async function deleteProduct(id: number): Promise<"deleted" | "not_found" | "in_use"> {

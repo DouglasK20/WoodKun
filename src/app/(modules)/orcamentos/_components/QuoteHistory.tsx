@@ -1,5 +1,6 @@
 import type { QuoteResponse } from "@/hooks/queries/useQuotes"
 import { formatDateTime } from "@/utils/format"
+
 import { QuoteStatusBadge } from "./QuoteStatusBadge"
 
 // Linha do tempo das mudanças de status do orçamento, da mais recente para a mais antiga

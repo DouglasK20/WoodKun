@@ -4,10 +4,10 @@ import { ColumnDef } from "@tanstack/react-table"
 import { Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
-import { Thumbnail } from "@/components/Thumbnail"
-import { useCan } from "@/components/providers/UserProvider"
 import { DataTableColumnHeader } from "@/components/data_table/_components/DataTableColumnHeader"
 import { RowActionButton, RowActionLink, RowActions } from "@/components/data_table/_components/RowActions"
+import { useCan } from "@/components/providers/UserProvider"
+import { Thumbnail } from "@/components/Thumbnail"
 import { useDeleteProduct, type ProductListResponse } from "@/hooks/queries/useProducts"
 import { formatCurrency } from "@/utils/format"
 

@@ -1,7 +1,14 @@
 // Popula o banco com dados de exemplo. Rodar com: npm run db:seed
 import { auth } from "@/services/auth"
+import { ensure } from "@/utils/ensure"
+
 import { db } from "./index"
 import { customers, materials, productMaterials, products, projects, quoteItems, quotes, quoteStatusHistory, users, type NewMaterial } from "./schema"
+
+// Busca pelo nome um registro que o próprio seed acabou de inserir
+function pick<T>(byName: Map<string, T>, name: string) {
+  return ensure(byName.get(name), `"${name}" não encontrado nos dados de exemplo`)
+}
 
 const sampleMaterials: NewMaterial[] = [
   { name: "Chapa MDF Branco TX 15mm", description: "Chapa 2,75 x 1,85 m, dupla face", measurementUnit: "M2", unitPrice: 72.9 },
@@ -98,7 +105,7 @@ async function main() {
     for (const { materials: items, ...product } of sampleProducts) {
       const [{ id }] = await db.insert(products).values(product).$returningId()
       await db.insert(productMaterials).values(
-        Object.entries(items).map(([name, quantity]) => ({ productId: id, materialId: materialIds.get(name)!, quantity }))
+        Object.entries(items).map(([name, quantity]) => ({ productId: id, materialId: pick(materialIds, name), quantity }))
       )
     }
     console.log(`${sampleProducts.length} produtos inseridos`)
@@ -114,11 +121,11 @@ async function main() {
     // Todo orçamento pertence a um projeto (que guarda o cliente)
     const [{ id: apartmentId }] = await db
       .insert(projects)
-      .values({ customerId: customerIds.get("Mariana Souza")!, name: "Apartamento da Mariana" })
+      .values({ customerId: pick(customerIds, "Mariana Souza"), name: "Apartamento da Mariana" })
       .$returningId()
     const [{ id: bakeryId }] = await db
       .insert(projects)
-      .values({ customerId: customerIds.get("Padaria Pão Dourado")!, name: "Reforma da loja" })
+      .values({ customerId: pick(customerIds, "Padaria Pão Dourado"), name: "Reforma da loja" })
       .$returningId()
 
     // Preços fixos de exemplo: no orçamento o valor é uma cópia do momento, não o preço atual
@@ -127,12 +134,12 @@ async function main() {
       .values({ projectId: apartmentId, title: "Home office", status: "sent", discount: 50, validUntil: "2026-11-30" })
       .$returningId()
     await db.insert(quoteItems).values([
-      { quoteId: homeOfficeId, type: "PRODUCT", productId: allProducts.get("Escrivaninha 1,20m")!.id, description: "Escrivaninha 1,20m", measurementUnit: "UN", quantity: 1, unitPrice: 385.87 },
-      { quoteId: homeOfficeId, type: "PRODUCT", productId: allProducts.get("Armário aéreo 80cm")!.id, description: "Armário aéreo 80cm", measurementUnit: "UN", quantity: 2, unitPrice: 714.18 },
+      { quoteId: homeOfficeId, type: "PRODUCT", productId: pick(allProducts, "Escrivaninha 1,20m").id, description: "Escrivaninha 1,20m", measurementUnit: "UN", quantity: 1, unitPrice: 385.87 },
+      { quoteId: homeOfficeId, type: "PRODUCT", productId: pick(allProducts, "Armário aéreo 80cm").id, description: "Armário aéreo 80cm", measurementUnit: "UN", quantity: 2, unitPrice: 714.18 },
     ])
 
-    const counterMdf = allMaterials.get("Compensado Naval 18mm")!
-    const counterEdge = allMaterials.get("Fita de borda PVC Branca 22mm")!
+    const counterMdf = pick(allMaterials, "Compensado Naval 18mm")
+    const counterEdge = pick(allMaterials, "Fita de borda PVC Branca 22mm")
     const [{ id: counterId }] = await db
       .insert(quotes)
       .values({ projectId: bakeryId, title: "Balcão de atendimento", status: "draft" })

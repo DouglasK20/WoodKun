@@ -1,8 +1,11 @@
 // Dados da empresa (linha única, id = 1). Usado pela API; nunca importar em componente client
 import { eq } from "drizzle-orm"
+
 import { db } from "@/db"
 import { companySettings, type CompanySettings } from "@/db/schema"
 import type { CompanyInput } from "@/schemas/company"
+import { ensure } from "@/utils/ensure"
+
 import { deleteImage } from "./uploadService"
 
 const COMPANY_ID = 1
@@ -46,5 +49,5 @@ export async function saveCompany(input: CompanyInput) {
   // Trocou ou removeu o logo: o arquivo antigo não é mais usado
   if (existing && existing.logoUrl !== row.logoUrl) await deleteImage(existing.logoUrl)
 
-  return (await getCompany())!
+  return ensure(await getCompany(), "Empresa não encontrada após salvar")
 }

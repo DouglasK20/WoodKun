@@ -1,7 +1,9 @@
 // Indicadores do painel do Início, calculados a partir dos orçamentos. Usado pela API; nunca importar em componente client
 import { differenceInCalendarDays, format, parseISO, startOfDay, startOfMonth, subDays, subMonths } from "date-fns"
+
 import { getProjectStatus } from "@/db/constants"
 import { roundMoney } from "@/utils/pricing"
+
 import { listQuotes, type QuoteListItem } from "./quoteService"
 
 const MONTHS_IN_CHART = 6
@@ -22,8 +24,11 @@ export async function getDashboard(now = new Date()) {
   // Versões substituídas não entram no "orçado": a versão nova já é contada (senão o valor apareceria duas vezes)
   const createdIn = (key: string) =>
     quotes.filter((quote) => quote.status !== "superseded" && monthKey(quote.createdAt) === key)
-  const approved = quotes.filter((quote) => quote.status === "approved" && quote.approvedAt)
-  const approvedIn = (key: string) => approved.filter((quote) => monthKey(quote.approvedAt!) === key)
+  // flatMap em vez de filter: assim o TypeScript sabe que approvedAt não é null nos que ficaram
+  const approved = quotes.flatMap((quote) =>
+    quote.status === "approved" && quote.approvedAt ? [{ ...quote, approvedAt: quote.approvedAt }] : []
+  )
+  const approvedIn = (key: string) => approved.filter((quote) => monthKey(quote.approvedAt) === key)
 
   const currentMonth = monthKey(now)
   const previousMonth = monthKey(subMonths(now, 1))
@@ -32,7 +37,7 @@ export async function getDashboard(now = new Date()) {
   // comparar o mês em andamento com o mês anterior inteiro faria todo começo de mês parecer queda
   const sameMomentLastMonth = subMonths(now, 1)
   const previous = createdIn(previousMonth).filter((quote) => quote.createdAt <= sameMomentLastMonth)
-  const approvedPrevious = approvedIn(previousMonth).filter((quote) => quote.approvedAt! <= sameMomentLastMonth)
+  const approvedPrevious = approvedIn(previousMonth).filter((quote) => quote.approvedAt <= sameMomentLastMonth)
 
   // Últimos 6 meses, do mais antigo para o atual (meses sem orçamento entram com zero)
   const monthly = Array.from({ length: MONTHS_IN_CHART }, (_, index) => {
@@ -54,15 +59,15 @@ export async function getDashboard(now = new Date()) {
   const awaiting = quotes.filter((quote) => quote.status === "sent")
   const today = startOfDay(now)
   const expiring = awaiting
-    .filter((quote) => quote.validUntil)
+    .flatMap(({ validUntil, ...quote }) => (validUntil ? [{ ...quote, validUntil }] : []))
     .map((quote) => ({
       id: quote.id,
       title: quote.title,
       customerName: quote.customerName,
-      validUntil: quote.validUntil!,
+      validUntil: quote.validUntil,
       total: quote.total,
       // Negativo = já venceu
-      daysLeft: differenceInCalendarDays(parseISO(quote.validUntil!), today),
+      daysLeft: differenceInCalendarDays(parseISO(quote.validUntil), today),
     }))
     .filter((quote) => quote.daysLeft <= EXPIRING_WINDOW_DAYS)
     .sort((a, b) => a.daysLeft - b.daysLeft)

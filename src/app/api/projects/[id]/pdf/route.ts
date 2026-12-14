@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+
 import { getCompany } from "@/services/companyService"
 import { getCustomer } from "@/services/customerService"
 import { getProject } from "@/services/projectService"
@@ -6,6 +7,7 @@ import { exportFileName } from "@/services/quoteCsv"
 import { renderProjectPdf } from "@/services/quotePdf"
 import { getQuote } from "@/services/quoteService"
 import { notFound, parseId, withAuth } from "@/utils/api"
+import { ensure } from "@/utils/ensure"
 
 type RouteContext = {
   params: Promise<{ id: string }>
@@ -31,7 +33,7 @@ export const GET = withAuth(async (request: Request, { params }: RouteContext) =
   // Os itens de cada orçamento (a lista do projeto só tem os totais)
   const quotes = (await Promise.all(selected.map((quote) => getQuote(quote.id)))).filter((quote) => quote !== undefined)
   // O PDF mostra os dados completos do cliente (documento, contato, endereço)
-  const customer = (await getCustomer(project.customerId))!
+  const customer = ensure(await getCustomer(project.customerId), "Cliente do projeto não encontrado")
   const company = await getCompany()
   const pdf = await renderProjectPdf(project, quotes, customer, company)
 

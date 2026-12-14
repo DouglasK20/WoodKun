@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation"
-import { CustomerForm } from "../_components/CustomerForm"
+
 import { Can, NoPermission } from "@/components/providers/UserProvider"
+
+import { CustomerForm } from "../_components/CustomerForm"
 
 type CustomerFormPageProps = {
   // No Next 15 os searchParams chegam como Promise

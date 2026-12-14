@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { APIError, createAuthMiddleware } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
 import { admin } from "better-auth/plugins"
+
 import { db } from "@/db"
 import * as schema from "@/db/schema"
 import { ac, roles } from "@/utils/permissions"

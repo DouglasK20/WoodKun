@@ -4,11 +4,12 @@ import { ColumnDef } from "@tanstack/react-table"
 import { FolderOpen, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
-import { useCan } from "@/components/providers/UserProvider"
 import { DataTableColumnHeader } from "@/components/data_table/_components/DataTableColumnHeader"
 import { RowActionButton, RowActionLink, RowActions } from "@/components/data_table/_components/RowActions"
+import { useCan } from "@/components/providers/UserProvider"
 import { useDeleteProject, type ProjectListResponse } from "@/hooks/queries/useProjects"
 import { formatCurrency, formatDate } from "@/utils/format"
+
 import { ProjectStatusBadge } from "./ProjectStatusBadge"
 
 function ProjectActions({ project }: { project: ProjectListResponse }) {

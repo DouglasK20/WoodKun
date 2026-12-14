@@ -1,7 +1,7 @@
 "use client"
 
-import Link from "next/link"
 import { Plus } from "lucide-react"
+import Link from "next/link"
 
 import { useCan } from "@/components/providers/UserProvider"
 import { Button } from "@/components/shadcn/button"
@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/shadcn/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/shadcn/table"
 import type { ProjectListResponse } from "@/hooks/queries/useProjects"
 import { formatCurrency, formatDate } from "@/utils/format"
+
 import { ProjectStatusBadge } from "../../projetos/_components/ProjectStatusBadge"
 
 type CustomerProjectsProps = {

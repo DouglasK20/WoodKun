@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test"
+
 import { E2E_BASE_URL, E2E_PORT, e2eDatabaseUrl } from "./e2e/env"
 
 // Testes e2e: `__tests__/<arquivo>.e2e.ts` dentro de cada módulo (mesma pasta dos unitários).
@@ -10,7 +11,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? "github" : [["list"], ["html", { open: "never" }]],
+  // No CI: anotações no GitHub + relatório HTML (enviado como artefato quando falha)
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
   outputDir: "test-results",
 
   use: {

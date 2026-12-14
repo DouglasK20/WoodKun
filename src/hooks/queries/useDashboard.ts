@@ -1,6 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
+
 import type { Dashboard } from "@/services/dashboardService"
 import { apiFetch } from "@/utils/apiClient"
 

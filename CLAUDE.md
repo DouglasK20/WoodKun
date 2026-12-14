@@ -23,6 +23,17 @@ Sistema de orçamentos para marcenaria. Next.js 15 (App Router) + React 19, Tail
 - **Dados de teste**: o banco e a pasta `storage/uploads` são os mesmos que o usuário usa. Ao testar, crie registros identificáveis (prefixo `TESTE`) e limpe **só eles** (`where name like 'TESTE%'`, ids/arquivos específicos). Nunca `delete from <tabela>` sem filtro, `truncate` ou apagar a pasta de uploads inteira; antes de mexer numa tabela de uma linha só (`company_settings`), confira o conteúdo e restaure o valor original.
 - O shell é zsh: variáveis sem aspas **não** são divididas em várias palavras (`J="-b arquivo"; curl $J` passa um argumento só). Em scripts de teste, passe cada argumento separado e entre aspas.
 
+## Regras de código
+
+Conferidas pelo ESLint (`npm run lint`, também no CI); `npm run lint -- --fix` corrige a ordem dos imports.
+
+- **Arquivos com no máximo 200 linhas de código** (linhas em branco e comentários não contam). Passou disso, divida por responsabilidade: componentes em arquivos próprios, hooks (`useXForm.ts`), constantes/tipos, helpers.
+- **Um componente React por arquivo**, com o nome do componente (`QuoteSummary.tsx`). Utils, services e hooks continuam agrupados por entidade (`format.ts`, `quoteService.ts`, `useQuotes.ts`). Ao dividir um módulo usado em outros lugares, o arquivo original pode reexportar o que saiu dele, para os imports não mudarem.
+- **Sem cast de tipo**: nada de `x as Tipo` nem `x!`. Use checagens de verdade: `if`, type guards (`function isTab(v: string): v is Tab`), generics, `satisfies`, `z.parse`. `as const` é permitido. Quando for inevitável (tipagem de biblioteca), `// eslint-disable-next-line <regra> -- <motivo>` na linha, com o motivo escrito.
+- **Sem `any`** e **sem `console.log`** (`console.warn`/`console.error` são permitidos; os scripts `seed.ts` e `createUser.ts` podem usar `console.log`).
+- **Imports em três blocos** separados por linha em branco, cada um em ordem alfabética: bibliotecas (`react`, `next/…`), depois `@/…`/`@e2e/…`, depois relativos (`./…`). Sem importar o mesmo módulo duas vezes.
+- Os componentes do shadcn (`src/components/shadcn/`) são código de biblioteca e ficam fora das regras de tamanho, de um componente por arquivo e de cast.
+
 ## Testes
 
 Os testes ficam numa pasta `__tests__` **ao lado do código que testam**, uma por módulo; o tipo de teste é dado pelo final do nome:
@@ -39,6 +50,7 @@ Os testes ficam numa pasta `__tests__` **ao lado do código que testam**, uma po
   - `e2e/global.setup.ts` roda antes de tudo: cria/zera o banco `woodkun_e2e` (mesmo MySQL do `.env`; `E2E_DATABASE_URL` substitui), aplica as migrations, cria o administrador (`E2E_ADMIN`) e salva a sessão. Os testes já começam logados; para testar deslogado, `test.use({ storageState: { cookies: [], origins: [] } })`.
   - O Playwright sobe um servidor próprio na porta **3100**, com pasta de build `.next-e2e` e uploads em `storage/uploads-e2e`: dá para rodar com o `next dev` aberto, e os testes nunca tocam nos dados de desenvolvimento.
   - Crie os dados que o teste precisa pela API (`e2e/api.ts`: `createCustomer`, `createMaterial`, `createQuote`…) e use a tela só para o que está sendo verificado. Nomes únicos por teste (ex.: "Cliente E2E Duplicar"), porque o banco é zerado só no início da execução, não entre testes.
+  - **CI** (`.github/workflows/ci.yml`, GitHub Actions) em todo push na main e pull request: lint, `tsc`, unitários e e2e com um MySQL 8 estrito. Se o e2e falhar, o relatório do Playwright (trace e screenshots) fica nos artefatos da execução.
   - Localize elementos como o usuário vê: `getByRole`, `getByLabel` (com `exact: true` quando o rótulo é parte de outro, ex.: "Senha" × "Mostrar senha"), `getByText`. Nada de classes CSS.
 
 ## Idioma
@@ -95,7 +107,7 @@ tela (client) → hook React Query → apiFetch → API REST → service → Dri
 | DELETE | `/api/<entities>/:id` | 204 | 404, 409 (em uso) |
 
 - Erros sempre como `{ error: string }`; validação (400) também traz `fieldErrors` (`z.flattenError`), que o form exibe embaixo de cada campo.
-- Helpers em `src/utils/api.ts`: `parseId`, `parseBody` (lê JSON + valida), `notFound`.
+- Helpers em `src/utils/api.ts`: `parseId`, `parseBody` (lê JSON + valida), `notFound`. Em vez de `!`, use `ensure(valor, mensagem)` (lança erro se for null/undefined) e `requireEnv("NOME")` para variáveis de ambiente (`src/utils/ensure.ts`).
 
 ### Estrutura de um módulo (tela)
 
@@ -124,6 +136,7 @@ materiais/
 - Datas: sempre o `DatePicker` (nunca `<input type="date">`), ligado com `Controller`. As cores do calendário ficam no fim do `globals.css`, com `body .rdp-root` (o CSS da biblioteca carrega depois e usa os mesmos seletores).
 - Selects: sempre o `Select` ou, para várias opções, o `MultiSelect` (nunca `<select>` nativo). Em barras de filtro use `MultiSelect` com `summary` (texto resumido em vez de etiquetas). Em formulários, ligue com `Controller` (não funciona com `register`). A busca liga sozinha com mais de 8 opções; force com `searchable` em listas que crescem (clientes, materiais, produtos). Valores são texto: converta ids numéricos com `String()` / `Number()`.
 - Campos opcionais trafegam como `""` no form e na API; o service converte `""` em `null` antes de salvar.
+- Erros de campo da API (400): no `onError` do salvar, `setApiFieldErrors(form.setError, schema, error)` (`src/components/form/`) mostra cada erro embaixo do campo e devolve os campos marcados (para abrir a aba com erro). UF salva (texto ou `null`) vira valor do form com `stateOrEmpty`.
 - Máscaras em `src/utils/masks.ts` (`maskPhone`, `maskDocument`, `maskZipCode`), aplicadas com `{...withMask(register("campo"), mask)}`.
 - CPF/CNPJ validados com `isValidDocument` (`src/utils/documents.ts`), que confere os dígitos verificadores.
 - Busca de endereço por CEP: hook `useZipCodeLookup` (ViaCEP).
@@ -132,14 +145,15 @@ materiais/
 
 - Nunca apagar ou editar uma migration já commitada; toda mudança no schema gera uma migration nova (`npm run db:generate -- --name <descricao>`).
 - Para renomear ou trocar colunas sem o `drizzle-kit` parar com uma pergunta interativa, divida em duas migrations: primeiro só adiciona as colunas novas, depois só remove as antigas.
-- MySQL 8 não deixa mudar `NULL`/`NOT NULL` de coluna que faz parte de uma chave estrangeira (erro 1832), e o `drizzle-kit` gera só o `MODIFY`: edite a migration gerada para remover a FK, alterar a coluna e recriar a FK (ver `0008_quotes_drop_customer.sql`).
-- Teste toda migration nova num banco vazio (`create database woodkun_migtest`, `DATABASE_URL` apontando para ele, `npm run db:migrate`, depois `drop database`) e confira o código de saída: uma migration que falha no meio deixa as instruções anteriores aplicadas e não é registrada. O `sql_mode` local não é estrito, então dados inválidos (ex.: `0` numa coluna sem valor) não dão erro.
+- MySQL 8 não deixa mudar `NULL`/`NOT NULL` de coluna que faz parte de uma chave estrangeira (erro 1832), e o `drizzle-kit` gera só o `MODIFY`: edite a migration gerada para `DROP FOREIGN KEY`, `MODIFY COLUMN` e `ADD CONSTRAINT ... FOREIGN KEY` de novo, nessa ordem.
+- Teste toda migration nova num banco vazio (`create database woodkun_migtest`, `DATABASE_URL` apontando para ele, `npm run db:migrate`, depois `drop database`) e confira o código de saída: uma migration que falha no meio deixa as instruções anteriores aplicadas e não é registrada. O CI faz isso em todo push (o setup do e2e migra um banco do zero).
+- As migrations do desenvolvimento foram unificadas em `0000_init.sql` (dez/2026, antes da primeira produção). Daqui em diante vale a regra acima: migrations novas, nunca editar as commitadas.
 
 ## Dados
 
 - Dinheiro sempre `decimal(10,2)` com `mode: "number"`, nunca `float`.
 - Itens de orçamento guardam cópia de descrição, unidade e preço do momento; não depender do preço atual do material. Cada item é `MATERIAL` (com `materialId`) ou `PRODUCT` (com `productId`, unidade `UN` e preço = preço calculado do produto).
-- Toda mudança de status (e a criação) grava uma linha em `quote_status_history` com data e quem fez (nome copiado), dentro da mesma transação do orçamento. Os services de orçamento recebem um `Actor` (usuário logado), que as rotas obtêm com `getCurrentUser()`.
+- Toda mudança de status (e a criação) grava uma linha em `quote_status_history` com data e quem fez (nome copiado), dentro da mesma transação do orçamento. Os services de orçamento recebem um `Actor` (usuário logado), que as rotas recebem do `withAuth` (terceiro argumento do handler, `user`).
 - Total do orçamento = subtotal dos itens − desconto em R$ (`calculateQuoteTotal`); o desconto não pode passar do subtotal.
 - **Projetos**: todo orçamento pertence a um projeto (`quotes.project_id`, obrigatório), e o **cliente fica só no projeto** (o orçamento não tem `customer_id`; `listQuotes`/`getQuote` devolvem `customerId`/`customerName` pelo projeto). Um projeto agrupa os orçamentos de um cliente, normalmente um por ambiente, cada um com o próprio status.
 - O status do projeto **não é salvo**: `getProjectStatus` (`src/db/constants.ts`) calcula a partir dos status dos orçamentos (sem orçamentos / em negociação / fechado parcial / fechado / perdido). Totais orçado/aprovado também são calculados (`projectService`).
@@ -150,7 +164,7 @@ materiais/
 - Tela do orçamento: "Dados do orçamento" (cliente, projeto, título, status, validade) fica fixo no topo; abaixo, abas "Itens" (padrão), "Condições e observações" e "Histórico" (só orçamento salvo); a lateral tem Resumo, botões e Exportar. Orçamento salvo tem título "Projeto › Orçamento" (o projeto é link; se o nome do projeto for igual ao título, mostra só o título). Ao salvar com erro numa aba fechada, abre a primeira aba com erro e a aba mostra um ponto vermelho (`TABS`/`tabHasError`, mesmo padrão de Configurações).
 - **Duplicar orçamento**: `POST /api/quotes/:id/duplicate` (`duplicateQuote`) cria a cópia no mesmo projeto com os mesmos itens **e preços** do original (não atualiza para o preço atual), desconto, condições e observações; status rascunho com histórico próprio; validade = hoje + validade padrão da empresa (sem padrão, a do original). Título "X (cópia)", "X (cópia 2)"… sem repetir dentro do projeto. Na tela, use `useDuplicateQuoteAction` (listagem e projeto: toast com "Abrir"; no orçamento: abre a cópia). Links do projeto para o orçamento levam `&projeto=` para o voltar retornar ao projeto.
 - Salvar orçamento invalida `["projects"]`; salvar projeto ou cliente invalida `["quotes"]` (nomes aparecem nas listagens).
-- Fuso: toda conexão do app roda `SET time_zone = '+00:00'` (`src/db/index.ts`), porque o Drizzle lê/grava `timestamp` assumindo UTC. Não criar conexões fora do `db` exportado. Na tela, horários são convertidos para o fuso do navegador (`formatDateTime`).
+- Fuso e `sql_mode`: toda conexão do app roda `SET time_zone = '+00:00', sql_mode = <estrito>` (`src/db/index.ts`). O Drizzle lê/grava `timestamp` assumindo UTC; o modo estrito faz o MySQL recusar dados inválidos em vez de gravar `0`/texto cortado (o container local sobe com `NO_ENGINE_SUBSTITUTION`, não estrito). O container não tem volume nomeado: não recrie (`docker compose down`, mudar o `docker-compose.yml`) sem backup, os dados ficam num volume anônimo. Não criar conexões fora do `db` exportado. Na tela, horários são convertidos para o fuso do navegador (`formatDateTime`).
 - Colunas `date` usam `{ mode: "string" }` ("AAAA-MM-DD"), para o dia não mudar por fuso horário; formatar com `formatDate` (`src/utils/format.ts`).
 - Enums e labels de exibição ficam em `src/db/constants.ts` (sem importar Drizzle, para poder usar em componentes client).
 - Formatação de valores: `formatCurrency` em `src/utils/format.ts`.
@@ -177,7 +191,7 @@ materiais/
 
 - Configuração em `src/services/auth.ts` (email e senha, `disableSignUp`, plugin `admin` com os papéis, `nextCookies()` por último). Tabelas `users`, `sessions`, `accounts`, `verifications` (`usePlural`); ids de usuário são strings.
 - Papéis e permissões em `src/utils/permissions.ts` (`admin`, `purchasing`, `sales`). Ver dados = qualquer logado; `write` = criar/editar/excluir. Para mudar o que cada papel faz, edite só esse arquivo.
-- **Toda rota da API usa `withAuth`** (`src/utils/api.ts`): `withAuth(handler)` exige login (401); `withAuth(handler, { materials: ["write"] })` exige a permissão (403). Exceções: `/api/auth/[...all]` (Better Auth) e `GET /api/uploads/:fileName` (o `next/image` busca sem cookies; nomes são UUIDs).
+- **Toda rota da API usa `withAuth`** (`src/utils/api.ts`): `withAuth(handler)` exige login (401); `withAuth(handler, { materials: ["write"] })` exige a permissão (403). O handler recebe `(request, context, user)`, com o usuário logado. Exceções: `/api/auth/[...all]` (Better Auth) e `GET /api/uploads/:fileName` (o `next/image` busca sem cookies; nomes são UUIDs).
 - Telas: o layout `(modules)` checa a sessão no servidor (`getCurrentUser`) e redireciona para `/login`; é a única exceção à regra "dados só pela API". Ele passa o usuário ao `UserProvider`; nas telas use `useCan(permission)` ou `<Can permission={...} fallback={<NoPermission />}>` para esconder botões e bloquear cadastros.
 - Usuários são gerenciados pelo `authClient.admin.*` (hooks em `src/hooks/queries/useUsers.ts`). Erros do Better Auth vêm em inglês: traduza em `AUTH_ERROR_MESSAGES` (`useAuth.ts`) e use `throwIfAuthError`.
 - O plugin admin não aplica `minPasswordLength` ao criar usuário/redefinir senha; o hook `before` em `auth.ts` faz essa validação. O administrador não pode mudar o próprio papel, se bloquear ou se excluir, e o último administrador ativo não pode perder o papel.
@@ -193,9 +207,9 @@ materiais/
 
 ## Exportação (PDF e CSV)
 
-- Gerada no servidor: `src/services/quotePdf.tsx` (`@react-pdf/renderer`) e `src/services/quoteCsv.ts`, servidos por `/api/quotes/:id/pdf` (`Content-Disposition: inline`) e `/api/quotes/:id/csv` (`attachment`). Na tela, são links `<a href>` comuns (não `fetch`).
+- Gerada no servidor: `src/services/quotePdf.tsx` (`renderQuotePdf`/`renderProjectPdf`, com `@react-pdf/renderer`) e `src/services/quoteCsv.ts`, servidos por `/api/quotes/:id/pdf` (`Content-Disposition: inline`) e `/api/quotes/:id/csv` (`attachment`). Na tela, são links `<a href>` comuns (não `fetch`).
 - **PDF do projeto (proposta)**: `/api/projects/:id/pdf?quotes=1,2` (`renderProjectPdf`), com resumo dos ambientes, total da proposta e o detalhe de cada orçamento. Sem `?quotes=` entram todos menos os recusados; ids de outros projetos são ignorados (400 se não sobrar nenhum). Validade = a mais próxima entre os ambientes; condições iguais em todos saem uma vez no fim, senão por ambiente. As observações do **projeto** não saem no PDF (são internas); as do orçamento saem. Na tela do projeto, os orçamentos são marcados com `Checkbox` (recusados começam desmarcados).
-- Os dois PDFs mostram "Local da obra" (endereço do projeto) ao lado do cliente quando ele é preenchido e diferente do endereço do cliente. As partes comuns (`Header`, `Parties`, `ItemsTable`, `Totals`, `TermsBlock`…) ficam em `quotePdf.tsx`; nome de arquivo com `exportFileName`.
+- Os dois PDFs mostram "Local da obra" (endereço do projeto) ao lado do cliente quando ele é preenchido e diferente do endereço do cliente. As partes (`Header`, `Parties`, `ItemsTable`, `Totals`, `TermsBlock`…, os documentos e `styles.ts`) ficam em `src/services/pdf/`, uma por arquivo; nome de arquivo com `exportFileName`.
 - CSV no padrão do Excel pt-BR: separador `;`, decimal com vírgula, BOM UTF-8 no início e campos com `;`, aspas ou quebra de linha entre aspas.
 - PDF: cores em hexadecimal (o PDF não lê as variáveis CSS), logo reduzido em `public/assets/Logotipo-WoodKun-pdf.png` (não usar os PNGs originais, que têm ~1,5 MB) e hifenização desligada.
 

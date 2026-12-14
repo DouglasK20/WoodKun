@@ -1,6 +1,7 @@
 // Sessão do usuário logado (só no servidor: route handlers e server components)
-import { cache } from "react"
 import { headers } from "next/headers"
+import { cache } from "react"
+
 import { auth } from "./auth"
 
 // cache(): dentro da mesma requisição, várias chamadas consultam o banco uma vez só

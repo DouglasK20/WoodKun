@@ -1,5 +1,6 @@
-import Link from "next/link"
 import { CalendarClock, CircleAlert } from "lucide-react"
+import Link from "next/link"
+
 import type { Dashboard } from "@/services/dashboardService"
 import { cn } from "@/utils/cn"
 import { formatCurrency } from "@/utils/format"

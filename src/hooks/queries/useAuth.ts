@@ -1,6 +1,7 @@
 "use client"
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+
 import type { LoginInput } from "@/schemas/auth"
 import { authClient } from "@/utils/authClient"
 
@@ -19,15 +20,18 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 }
 
 // O client do Better Auth não lança erro: devolve { data, error }. Lançamos para o React Query tratar como falha
-export function throwIfAuthError<Result extends { data: unknown; error: { code?: string; message?: string } | null }>(
-  result: Result
-) {
+export function throwIfAuthError<Data>(result: {
+  data: Data | null
+  error: { code?: string; message?: string } | null
+}): Data {
   if (result.error) {
     const message = (result.error.code && AUTH_ERROR_MESSAGES[result.error.code]) || "Não foi possível concluir. Tente novamente."
     throw new Error(message)
   }
   // Sem erro, o Better Auth sempre devolve os dados
-  return result.data as NonNullable<Result["data"]>
+  const { data } = result
+  if (data === null || data === undefined) throw new Error("Não foi possível concluir. Tente novamente.")
+  return data
 }
 
 export function useLogin() {
