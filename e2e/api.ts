@@ -34,6 +34,20 @@ export function createMaterial(request: APIRequestContext, values: { name: strin
   )
 }
 
+export function updateMaterial(
+  request: APIRequestContext,
+  material: { id: number; name: string; measurementUnit: string; unitPrice: number },
+  values: { unitPrice: number }
+) {
+  return send<{ id: number }>(request, "PUT", `/api/materials/${material.id}`, {
+    name: material.name,
+    description: "",
+    measurementUnit: material.measurementUnit,
+    imageUrl: "",
+    ...values,
+  })
+}
+
 type QuoteValues = {
   customerId: number
   // Sem projectId: cria o projeto `newProjectName` junto com o orçamento

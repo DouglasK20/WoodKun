@@ -57,5 +57,11 @@ export const quoteSchema = z
     path: ["newProjectName"],
   })
 
+// POST /api/quotes/:id/duplicate. supersedeOriginal: o original vira "Substituído" na mesma transação
+export const duplicateQuoteSchema = z.object({
+  supersedeOriginal: z.boolean({ error: "Informe se o original deve ser substituído" }),
+})
+
 export type QuoteInput = z.infer<typeof quoteSchema>
+export type DuplicateQuoteInput = z.infer<typeof duplicateQuoteSchema>
 export type QuoteItemInput = z.infer<typeof quoteItemSchema>

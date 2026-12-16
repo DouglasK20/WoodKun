@@ -1,6 +1,6 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
+import { RefreshCw, Trash2 } from "lucide-react"
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form"
 
 import { FormSection } from "@/components/form/FormSection"
@@ -13,8 +13,10 @@ import type { ProductListResponse } from "@/hooks/queries/useProducts"
 import type { QuoteInput } from "@/schemas/quote"
 import { formatCurrency } from "@/utils/format"
 
+import { PriceUpdateDialog } from "./PriceUpdateDialog"
 import { toNumber } from "./quoteFormConfig"
 import { QuoteItemPicker } from "./QuoteItemPicker"
+import { usePriceUpdate } from "./usePriceUpdate"
 
 type QuoteItemsSectionProps = {
   materials: MaterialResponse[]
@@ -32,12 +34,24 @@ export function QuoteItemsSection({ materials, products }: QuoteItemsSectionProp
   // Re-renderiza quando os itens mudam, para os subtotais acompanharem a digitação
   const items = useWatch({ control, name: "items" })
   const itemsError = errors.items?.message ?? errors.items?.root?.message
+  // Só rascunho: um orçamento enviado/aprovado mantém os preços que o cliente viu
+  const status = useWatch({ control, name: "status" })
+  const priceUpdate = usePriceUpdate(materials, products)
 
   return (
     <FormSection
       title="Itens"
       description="Os valores ficam congelados no orçamento: mudar o preço de um material depois não altera este orçamento."
       grid={false}
+      actions={
+        status === "draft" &&
+        fields.length > 0 && (
+          <Button type="button" variant="outline" size="sm" className="cursor-pointer" onClick={priceUpdate.open}>
+            <RefreshCw />
+            Atualizar preços
+          </Button>
+        )
+      }
     >
       <QuoteItemPicker materials={materials} products={products} onAdd={append} />
 
@@ -132,6 +146,7 @@ export function QuoteItemsSection({ materials, products }: QuoteItemsSectionProp
       )}
 
       {itemsError && <p className="text-sm text-destructive">{itemsError}</p>}
+      <PriceUpdateDialog {...priceUpdate.dialogProps} />
     </FormSection>
   )
 }

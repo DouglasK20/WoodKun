@@ -41,6 +41,14 @@ export const QUOTE_STATUS_LABEL: Record<QuoteStatus, string> = {
   superseded: "Substituído",
 }
 
+// Status que podem virar "Substituído" quando uma nova versão é criada (duplicar e substituir).
+// Aprovado não: o cliente já fechou aquela versão; substituído já foi trocado por outra
+export const SUPERSEDABLE_STATUSES = ["draft", "sent", "rejected"] as const satisfies readonly QuoteStatus[]
+
+export function canBeSuperseded(status: QuoteStatus) {
+  return SUPERSEDABLE_STATUSES.some((supersedable) => supersedable === status)
+}
+
 // Status do projeto: não é salvo, é calculado a partir dos status dos orçamentos (getProjectStatus)
 export const PROJECT_STATUSES = ["empty", "negotiating", "partial", "closed", "lost"] as const
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number]

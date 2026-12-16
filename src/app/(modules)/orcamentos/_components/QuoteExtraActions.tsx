@@ -7,6 +7,7 @@ import { Button } from "@/components/shadcn/button"
 import type { QuoteResponse } from "@/hooks/queries/useQuotes"
 import type { QuoteInput } from "@/schemas/quote"
 
+import { DuplicateQuoteDialog } from "./DuplicateQuoteDialog"
 import { useDuplicateQuoteAction } from "./useDuplicateQuoteAction"
 
 type QuoteExtraActionsProps = {
@@ -49,20 +50,21 @@ export function QuoteExtraActions({ quote, fromProjectId }: QuoteExtraActionsPro
         )}
       </section>
 
-      {/* Cópia para uma nova versão (ex.: outro acabamento); o original não muda */}
+      {/* Cópia para uma nova versão (ex.: outro acabamento); o diálogo pergunta se o original vira "Substituído" */}
       <Button
         type="button"
         variant="outline"
         className="w-full cursor-pointer"
         disabled={duplicateAction.isPending}
-        onClick={() => {
-          if (isDirty && !confirm("Há alterações não salvas. A cópia usa a última versão salva. Duplicar mesmo assim?")) return
-          duplicateAction.duplicate(quote.id)
-        }}
+        onClick={() => duplicateAction.open(quote)}
       >
         <Copy />
         {duplicateAction.isPending ? "Duplicando…" : "Duplicar orçamento"}
       </Button>
+      <DuplicateQuoteDialog
+        {...duplicateAction.dialogProps}
+        warning={isDirty ? "Há alterações não salvas: a cópia usa a última versão salva deste orçamento." : undefined}
+      />
     </>
   )
 }

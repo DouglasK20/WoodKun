@@ -3,8 +3,9 @@ import { addDays, format } from "date-fns"
 import { asc, count, desc, eq, getTableColumns, sql, type SQL } from "drizzle-orm"
 
 import { db } from "@/db"
+import { canBeSuperseded } from "@/db/constants"
 import { customers, projects, quoteItems, quotes, quoteStatusHistory } from "@/db/schema"
-import type { QuoteInput } from "@/schemas/quote"
+import type { DuplicateQuoteInput, QuoteInput } from "@/schemas/quote"
 import { copyTitle } from "@/utils/copyTitle"
 import { ensure } from "@/utils/ensure"
 import { calculateItemsTotal, calculateQuoteTotal, roundMoney } from "@/utils/pricing"
@@ -148,9 +149,12 @@ export async function updateQuote(id: number, input: QuoteInput, actor: Actor) {
 // Cria um orçamento novo no mesmo projeto, com os mesmos itens (e preços), desconto, condições e observações.
 // A cópia começa como rascunho, com histórico próprio, e com a validade padrão da empresa contada a partir de hoje
 // (sem validade padrão, mantém a do original)
-export async function duplicateQuote(id: number, actor: Actor) {
+// Com supersedeOriginal, o original vira "Substituído" (com histórico) na mesma transação; só para os
+// status de SUPERSEDABLE_STATUSES (aprovado não pode ser substituído)
+export async function duplicateQuote(id: number, actor: Actor, { supersedeOriginal }: DuplicateQuoteInput) {
   const original = await getQuote(id)
   if (!original) return { notFound: true as const }
+  if (supersedeOriginal && !canBeSuperseded(original.status)) return { cannotSupersede: true as const }
 
   const [siblings, company] = await Promise.all([
     db.select({ title: quotes.title }).from(quotes).where(eq(quotes.projectId, original.projectId)),
@@ -178,6 +182,10 @@ export async function duplicateQuote(id: number, actor: Actor) {
     const [{ id: newId }] = await tx.insert(quotes).values(toRow(input, original.projectId)).$returningId()
     await tx.insert(quoteItems).values(toItemRows(newId, input))
     await tx.insert(quoteStatusHistory).values(historyRow(newId, "draft", actor))
+    if (supersedeOriginal) {
+      await tx.update(quotes).set({ status: "superseded" }).where(eq(quotes.id, id))
+      await tx.insert(quoteStatusHistory).values(historyRow(id, "superseded", actor))
+    }
     return newId
   })
 

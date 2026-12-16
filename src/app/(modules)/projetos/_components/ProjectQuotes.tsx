@@ -13,6 +13,7 @@ import type { ProjectResponse } from "@/hooks/queries/useProjects"
 import { formatCurrency, formatDate } from "@/utils/format"
 import { roundMoney } from "@/utils/pricing"
 
+import { DuplicateQuoteDialog } from "../../orcamentos/_components/DuplicateQuoteDialog"
 import { QuoteStatusBadge } from "../../orcamentos/_components/QuoteStatusBadge"
 import { useDuplicateQuoteAction } from "../../orcamentos/_components/useDuplicateQuoteAction"
 
@@ -154,7 +155,7 @@ export function ProjectQuotes({ project }: { project: ProjectResponse }) {
                             title="Duplicar"
                             icon={Copy}
                             disabled={duplicateAction.isPending}
-                            onClick={() => duplicateAction.duplicate(quote.id)}
+                            onClick={() => duplicateAction.open(quote)}
                           />
                           <RowActionLink href={quoteHref(quote.id)} title="Abrir orçamento" icon={ArrowRight} />
                         </>
@@ -179,6 +180,7 @@ export function ProjectQuotes({ project }: { project: ProjectResponse }) {
           </Table>
         </div>
       )}
+      <DuplicateQuoteDialog {...duplicateAction.dialogProps} />
     </section>
   )
 }

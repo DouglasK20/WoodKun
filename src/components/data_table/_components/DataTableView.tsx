@@ -40,6 +40,9 @@ export function DataTableView<TData>({
   const hasSearchColumns = filterColumnIds.length > 0
   const globalFilter = table.getState().globalFilter ?? ""
   const showToolbarSearch = showSearch && hasSearchColumns
+  // Há registros, mas a busca escondeu todos: a mensagem fala da busca, não de "nenhum cadastrado"
+  const emptyText =
+    globalFilter && table.getCoreRowModel().rows.length > 0 ? `Nenhum resultado para "${globalFilter}".` : emptyMessage
 
   return (
     <div className="space-y-4">
@@ -115,7 +118,7 @@ export function DataTableView<TData>({
                   colSpan={columns.length}
                   className="h-24 text-center text-muted-foreground"
                 >
-                  {emptyMessage}
+                  {emptyText}
                 </TableCell>
               </TableRow>
             )}

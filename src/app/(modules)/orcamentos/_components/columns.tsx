@@ -11,6 +11,7 @@ import { useCan } from "@/components/providers/UserProvider"
 import { useDeleteQuote, type QuoteListResponse } from "@/hooks/queries/useQuotes"
 import { formatCurrency, formatDate } from "@/utils/format"
 
+import { DuplicateQuoteDialog } from "./DuplicateQuoteDialog"
 import { QuoteStatusBadge } from "./QuoteStatusBadge"
 import { useDuplicateQuoteAction } from "./useDuplicateQuoteAction"
 
@@ -39,11 +40,12 @@ function QuoteActions({ quote }: { quote: QuoteListResponse }) {
             title="Duplicar"
             icon={Copy}
             disabled={duplicateAction.isPending}
-            onClick={() => duplicateAction.duplicate(quote.id)}
+            onClick={() => duplicateAction.open(quote)}
           />
           <RowActionButton title="Excluir" icon={Trash2} destructive disabled={deleteQuote.isPending} onClick={handleDelete} />
         </>
       )}
+      <DuplicateQuoteDialog {...duplicateAction.dialogProps} />
     </RowActions>
   )
 }

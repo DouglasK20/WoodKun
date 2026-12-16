@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { createMaterial, createQuote } from "@e2e/api"
+import { createCustomer, createMaterial, createQuote } from "@e2e/api"
 
 test("cadastra cliente, valida CPF e lista os projetos dele", async ({ page }) => {
   await page.goto("/clientes/cadastro")
@@ -33,4 +33,12 @@ test("cadastra cliente, valida CPF e lista os projetos dele", async ({ page }) =
   await page.getByRole("link", { name: "Novo projeto" }).click()
   await expect(page).toHaveURL(new RegExp(`/projetos/cadastro\\?cliente=${customerId}`))
   await expect(page.locator("form")).toContainText("Cliente E2E Cadastro")
+})
+
+test("busca sem resultado diz que nada foi encontrado, não que não há cadastro", async ({ page }) => {
+  await createCustomer(page.request, { name: "Cliente E2E Busca" })
+  await page.goto("/clientes")
+  await expect(page.getByRole("row", { name: /Cliente E2E Busca/ })).toBeVisible()
+  await page.getByPlaceholder(/buscar/i).fill("zzz-nada")
+  await expect(page.getByText('Nenhum resultado para "zzz-nada".')).toBeVisible()
 })

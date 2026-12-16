@@ -2,7 +2,7 @@
 
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import type { QuoteInput } from "@/schemas/quote"
+import type { DuplicateQuoteInput, QuoteInput } from "@/schemas/quote"
 import type { QuoteDetail, QuoteListItem } from "@/services/quoteService"
 import { apiFetch, type Json } from "@/utils/apiClient"
 
@@ -51,12 +51,14 @@ export function useSaveQuote() {
   })
 }
 
-// Cria uma cópia do orçamento (rascunho, no mesmo projeto) e devolve a cópia
+// Cria uma cópia do orçamento (rascunho, no mesmo projeto) e devolve a cópia. Com supersedeOriginal,
+// o original vira "Substituído" (o invalidate de ["quotes"] atualiza o status dele na tela)
 export function useDuplicateQuote() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: number) => apiFetch<QuoteResponse>(`/api/quotes/${id}/duplicate`, { method: "POST" }),
+    mutationFn: ({ id, ...values }: { id: number } & DuplicateQuoteInput) =>
+      apiFetch<QuoteResponse>(`/api/quotes/${id}/duplicate`, { method: "POST", body: JSON.stringify(values) }),
     onSuccess: (copy) => {
       // A cópia já fica no cache: ao abrir, a edição aparece sem "carregando"
       queryClient.setQueryData(quoteKeys.detail(copy.id), copy)
